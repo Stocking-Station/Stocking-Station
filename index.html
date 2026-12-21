@@ -151,8 +151,11 @@ input[type=text],input[type=number],select{width:100%;padding:11px 12px;backgrou
  </div>
  <div id="quickScanPanel" class="panel quick-scan-panel" style="display:none">
   <div class="top"><div><div class="eyebrow">Schnellerfassung</div><h2 id="quickScanTitle">Artikel scannen</h2></div><button class="ghost" onclick="closeScanPanel()">✕ Schließen</button></div>
+  <div id="scanPreviewSlot" style="width:100%;margin:12px 0 16px">
+   <video id="scanVideo" playsinline style="display:none;width:100%;height:34vh;max-height:340px;min-height:190px;object-fit:cover;border-radius:12px;background:#050707"></video>
+  </div>
   <div class="pick-tabs"><button id="tabScan" class="primary" onclick="switchPickMode('scan')">Scannen</button><button id="tabManual" class="ghost" onclick="switchPickMode('manual')">Manuell auswählen</button></div>
-  <div id="scanMode"><div class="field"><label id="scanPrompt">Artikel-QR-Code scannen oder Artikelnummer eingeben</label><input id="scanCode" type="text" placeholder="z. B. ART-001" autocomplete="off"></div><div class="actions"><button class="primary" onclick="processScan()">Code übernehmen</button><button onclick="startCamera()">Kamera starten</button><button class="ghost" onclick="stopCamera()">Kamera stoppen</button></div><video id="scanVideo" playsinline style="display:none;width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-top:12px;background:#050707"></video><div class="actions scan-workflow"><button class="primary" onclick="nextScanItem()">Nächstes Teil</button><button onclick="armLocationScan()">Lagerort scannen</button><button onclick="setPickAction('out')">Auslagern</button><button class="ghost" onclick="setPickAction('in')">Einlagern</button><button class="ghost" onclick="cancelPickSession()">Abbrechen</button></div><div id="scanWorkflowState" class="notice">Modus: Einlagern · Erst Artikel scannen, dann Lagerort scannen.</div>
+  <div id="scanMode"><div class="field"><label id="scanPrompt">Artikel-QR-Code scannen oder Artikelnummer eingeben</label><input id="scanCode" type="text" placeholder="z. B. ART-001" autocomplete="off"></div><div class="actions"><button class="primary" onclick="processScan()">Code übernehmen</button><button onclick="startCamera()">Kamera starten</button><button class="ghost" onclick="stopCamera()">Kamera stoppen</button></div><div class="actions scan-workflow"><button class="primary" onclick="nextScanItem()">Nächstes Teil</button><button onclick="armLocationScan()">Lagerort scannen</button><button onclick="setPickAction('out')">Auslagern</button><button class="ghost" onclick="setPickAction('in')">Einlagern</button><button class="ghost" onclick="cancelPickSession()">Abbrechen</button></div><div id="scanWorkflowState" class="notice">Modus: Einlagern · Erst Artikel scannen, dann Lagerort scannen.</div>
 <div id="locationBrowsePanel" class="panel" style="display:none;margin-top:12px">
  <div class="top"><div><div class="eyebrow">Lagerort gefunden</div><h3 id="locationBrowseTitle">Lagerort</h3></div><button class="primary" onclick="useScannedLocation()">Diesen Lagerort übernehmen</button><button class="ghost" onclick="cancelLocationBrowse()">Abbrechen</button></div>
  <div class="actions">
@@ -230,7 +233,7 @@ input[type=text],input[type=number],select{width:100%;padding:11px 12px;backgrou
  <div class="field"><label>Genauer Lagerort (optional)</label><input id="newLoc" type="text" placeholder="z. B. Regal 2 · Fach B"></div><div class="actions"><button class="primary" id="saveNew">Artikel speichern</button><button onclick="showPage('warehouses')">Abbrechen</button></div>
  <div class="notice">Werkzeuge und Einzelartikel erhalten einen Zustand. Verbrauchsmaterial wird über Menge, Einheit und Mindestbestand verwaltet.</div></div>
 </section>
-<p class="foot">Stocking Station · Scanner-Version 2.8 · Lokaler Prototyp. Daten bleiben in diesem Browser gespeichert. Benutzerverwaltung, Server-Synchronisierung und Backups sind noch nicht integriert.</p>
+<p class="foot">Stocking Station · Scanner-Version 2.10 · Lokaler Prototyp. Daten bleiben in diesem Browser gespeichert. Benutzerverwaltung, Server-Synchronisierung und Backups sind noch nicht integriert.</p>
 <section id="qrLabels" class="page">
  <button class="ghost back" onclick="showPage('home')">← Startseite</button>
  <div class="top"><div><div class="eyebrow">Kennzeichnung</div><h1>Artikel-QR-Codes</h1><div class="muted">Jeder Code enthält die feste Artikel-ID. Etiketten ausdrucken und am Teil befestigen.</div></div></div>
@@ -295,6 +298,9 @@ let manualSelected=new Set();
 function openScanMode(mode){
  showPage('home');
  const panel=document.getElementById('quickScanPanel');panel.style.display='block';
+ const preview=document.getElementById('scanPreviewSlot');
+ const tabs=panel.querySelector('.pick-tabs');
+ if(preview&&tabs)panel.insertBefore(preview,tabs);
  switchPickMode(mode);
  scanPurpose='item';pickAction='in';$('locationBrowsePanel').style.display='none';$('scanPrompt').textContent='Artikel-QR-Code scannen oder Artikelnummer eingeben';$('scanWorkflowState').textContent='Modus: Einlagern · Erst Artikel scannen, dann Lagerort scannen.';
  document.getElementById('quickScanTitle').textContent=mode==='manual'?'Manuell erfassen':'Artikel scannen';
@@ -591,7 +597,15 @@ async function startCamera(){
  }
  try{
   cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
-  const video=$('scanVideo');video.srcObject=cameraStream;video.style.display='block';await video.play();
+  const video=$('scanVideo');
+  const preview=document.getElementById('scanPreviewSlot');
+  const panel=document.getElementById('quickScanPanel');
+  const tabs=panel&&panel.querySelector('.pick-tabs');
+  if(preview&&tabs)panel.insertBefore(preview,tabs);
+  video.srcObject=cameraStream;
+  video.style.display='block';
+  video.style.order='-1';
+  await video.play();
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
   let busy=false,lastFrame=0;
   const tick=async(timestamp)=>{

@@ -1,4 +1,4 @@
-Stocking Station – Scanner-Version 2.8
+Stocking Station – Scanner-Version 2.10
 
 Enthalten:
 - Neuer Stocking-Station-Schriftzug im seriöseren Sandgold/Rot-Stil auf dunklem Grund.
@@ -11,3 +11,9 @@ Hinweis:
 - Die Lagerorte und Bewegungsdaten werden lokal im Browser gespeichert. Für Synchronisierung zwischen mehreren Geräten ist weiterhin eine gemeinsame Datenbank nötig.
 - Für die QR-Code-Erzeugung und Kameraerkennung wird eine Internetverbindung benötigt (Bibliotheken werden von einem CDN geladen).
 - Die ZIP wurde auf JavaScript-Syntax geprüft. Ein echter Kamera-/Handytest wurde hier nicht durchgeführt.
+
+
+Änderung Version 2.10: Nach dem Antippen von „Scannen“ wird das Kamerabild direkt unter der Überschrift und oberhalb der Auswahlflächen „Scannen“ und „Manuell auswählen“ angezeigt.
+
+
+Version 2.10: Das Kamerabild wird beim Öffnen des Scanmodus ausdrücklich oberhalb der Schaltflächen „Scannen“ und „Manuell auswählen“ eingesetzt.
