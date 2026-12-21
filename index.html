@@ -157,7 +157,7 @@ input[type=text],input[type=number],select{width:100%;padding:11px 12px;backgrou
  <div id="quickScanPanel" class="panel quick-scan-panel" style="display:none">
   <div class="top"><div><div class="eyebrow">Schnellerfassung</div><h2 id="quickScanTitle">Artikel scannen</h2></div><button class="ghost" onclick="closeScanPanel()">✕ Schließen</button></div>
   <div class="pick-tabs"><button id="tabScan" class="primary" onclick="switchPickMode('scan')">Scannen</button><button id="tabManual" class="ghost" onclick="switchPickMode('manual')">Manuell auswählen</button></div>
-  <div id="scanMode"><div class="field"><label>QR-Code scannen oder Artikel-ID eingeben</label><input id="scanCode" type="text" placeholder="z. B. SS-1" autocomplete="off"></div><div class="actions"><button class="primary" onclick="processScan()">Artikel erfassen</button><button onclick="startCamera()">Kamera starten</button><button class="ghost" onclick="stopCamera()">Kamera stoppen</button></div><video id="scanVideo" playsinline style="display:none;width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-top:12px;background:#050707"></video><div class="field" style="margin-top:10px"><label>Alternativ: QR-Code als Bild auswählen</label><input id="qrImageInput" type="file" accept="image/*" onchange="scanQrImage(event)"></div></div>
+  <div id="scanMode"><div class="field"><label>QR-Code scannen oder Artikel-ID eingeben</label><input id="scanCode" type="text" placeholder="z. B. SS-1" autocomplete="off"></div><div class="actions"><button class="primary" onclick="processScan()">Artikel erfassen</button><button onclick="startCamera()">Kamera starten</button><button class="ghost" onclick="stopCamera()">Kamera stoppen</button></div><video id="scanVideo" playsinline style="display:none;width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-top:12px;background:#050707"></video></div>
   <div class="field"><label>Gemeinsamer Zielort für diesen Vorgang (optional)</label><input id="scanDestination" type="text" placeholder="z. B. Servicefahrzeug 1"></div>
   <div id="manualMode" style="display:none"><div class="field"><label>1. Lagerort Schritt für Schritt auswählen</label><div id="locationLevels" class="location-levels"></div><div id="selectedLocation" class="selected-location">Bitte zuerst einen Lagerort auswählen.</div></div><div class="field"><label>2. Artikel im ausgewählten Lagerort suchen</label><input id="manualSearch" type="search" placeholder="z. B. Stichsäge, Bosch, SS-17" oninput="renderManualArticles()"></div><div class="manual-hint">Angezeigt werden die Artikel, die laut Bestand an diesem Lagerort sein sollten.</div><div id="manualArticles" class="manual-articles"></div><div class="actions"><button class="primary" onclick="addManualSelection()">Ausgewählte Artikel übernehmen</button></div></div>
   <div id="scanFeedback" class="notice">Scans werden zunächst nur gesammelt. Erst mit „Vorgang abschließen“ werden die Bewegungen gebucht.</div>
@@ -226,7 +226,6 @@ input[type=text],input[type=number],select{width:100%;padding:11px 12px;backgrou
  <div class="notice">Die fünf QR-Bilder sind im Prototyp hinterlegt. Automatische QR-Erzeugung für neu angelegte Artikel wird später ergänzt.</div>
 </section>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>
 const categories=[{id:'tools',name:'Werkzeuge',icon:'🔧',desc:'Werkzeuge und Geräte mit Zustandsanzeige',type:'tool'},{id:'consumables',name:'Verbrauchsmaterial',icon:'📦',desc:'Mengen, Einheiten und Mindestbestände',type:'consumable'},{id:'spares',name:'Ersatzteile',icon:'⚙️',desc:'Ersatz- und Austauschteile',type:'tool'},{id:'other',name:'Sonstiges',icon:'🧰',desc:'Weitere Artikel und Ausstattung',type:'tool'}];
 let warehouses=[{id:'w1',name:'Lager 1',desc:'Hauptlager'},{id:'w2',name:'Lager 2',desc:'Werkstatt'},{id:'w3',name:'Lager 3',desc:'Materiallager'},{id:'w4',name:'Lager 4',desc:'Außenlager'}];
@@ -429,72 +428,15 @@ function cancelPickSession(){
  setScanFeedback('Vorgang abgebrochen. '+count+' erfasste Artikel wurden nicht verändert.','var(--yellow)');
 }
 async function startCamera(){
- const feedback=$('scanFeedback');
- if(!navigator.mediaDevices?.getUserMedia){
-  feedback.textContent='Kamerazugriff nicht verfügbar. Bitte die HTTPS-Adresse in Chrome öffnen und die Kameraberechtigung erlauben. Du kannst alternativ ein QR-Bild auswählen oder die Artikel-ID eingeben.';
-  return;
- }
+ if(!navigator.mediaDevices?.getUserMedia){$('scanFeedback').textContent='Kamera nicht verfügbar. Öffne die App über HTTPS oder localhost und erlaube den Kamerazugriff. Alternativ Artikel-ID manuell eingeben.';return}
+ if(!('BarcodeDetector' in window)){ $('scanFeedback').textContent='Dieser Browser unterstützt den eingebauten QR-Scanner nicht. Bitte aktuellen Chrome verwenden oder Artikel-ID manuell eingeben.';return}
  try{
-  feedback.textContent='Kamera wird gestartet ...';
+  const detector=new BarcodeDetector({formats:['qr_code']});
   cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
-  const video=$('scanVideo');
-  video.srcObject=cameraStream;video.style.display='block';
-  await video.play();
-  let detector=null;
-  if('BarcodeDetector' in window){
-   try{detector=new BarcodeDetector({formats:['qr_code']});}catch(e){detector=null;}
-  }
-  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
-  const tick=async()=>{
-   if(!cameraStream)return;
-   try{
-    if(video.readyState>=2){
-     let raw=null;
-     if(detector){
-      const codes=await detector.detect(video);
-      if(codes.length)raw=codes[0].rawValue;
-     }else if(typeof window.jsQR==='function'){
-      canvas.width=video.videoWidth;canvas.height=video.videoHeight;
-      ctx.drawImage(video,0,0,canvas.width,canvas.height);
-      const frame=ctx.getImageData(0,0,canvas.width,canvas.height);
-      const code=window.jsQR(frame.data,frame.width,frame.height,{inversionAttempts:'dontInvert'});
-      if(code)raw=code.data;
-     }
-     if(raw){$('scanCode').value=raw;processScan(raw);stopCamera();return;}
-    }
-   }catch(e){}
-   scanLoop=requestAnimationFrame(tick);
-  };
-  if(!detector && typeof window.jsQR!=='function'){
-   feedback.textContent='QR-Erkennung konnte nicht geladen werden. Prüfe die Internetverbindung oder gib die Artikel-ID manuell ein.';
-  }else{
-   feedback.textContent='Kamera aktiv. Halte den QR-Code ruhig vor die Rückkamera.';
-  }
-  tick();
- }catch(e){
-  stopCamera();
-  feedback.textContent='Kamera konnte nicht gestartet werden ('+(e.name||'Fehler')+'). Prüfe in Chrome die Website-Einstellungen und erlaube den Kamerazugriff. Alternativ QR-Bild auswählen oder Artikel-ID eingeben.';
- }
-}
-function scanQrImage(event){
- const file=event.target.files&&event.target.files[0];if(!file)return;
- if(typeof window.jsQR!=='function'){$('scanFeedback').textContent='Bild-QR-Erkennung konnte nicht geladen werden. Bitte Internetverbindung prüfen.';return;}
- const img=new Image(),url=URL.createObjectURL(file);
- img.onload=()=>{
-  try{
-   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
-   const scale=Math.min(1,1400/Math.max(img.naturalWidth,img.naturalHeight));
-   canvas.width=Math.round(img.naturalWidth*scale);canvas.height=Math.round(img.naturalHeight*scale);
-   ctx.drawImage(img,0,0,canvas.width,canvas.height);
-   const frame=ctx.getImageData(0,0,canvas.width,canvas.height);
-   const code=window.jsQR(frame.data,frame.width,frame.height,{inversionAttempts:'attemptBoth'});
-   if(code){$('scanCode').value=code.data;processScan(code.data);}
-   else $('scanFeedback').textContent='Kein lesbarer QR-Code im Bild gefunden. Bitte ein scharfes, gut beleuchtetes Bild wählen.';
-  }catch(e){$('scanFeedback').textContent='Das Bild konnte nicht gelesen werden.';}
-  URL.revokeObjectURL(url);
- };
- img.onerror=()=>{URL.revokeObjectURL(url);$('scanFeedback').textContent='Das Bild konnte nicht geöffnet werden.';};
- img.src=url;
+  const video=$('scanVideo');video.srcObject=cameraStream;video.style.display='block';await video.play();
+  const tick=async()=>{if(!cameraStream)return;try{const codes=await detector.detect(video);if(codes.length){$('scanCode').value=codes[0].rawValue;processScan(codes[0].rawValue);stopCamera();return}}catch(e){}scanLoop=requestAnimationFrame(tick)};
+  tick();$('scanFeedback').textContent='Kamera aktiv. Halte einen ausgedruckten QR-Code vor die rückseitige Kamera.';
+ }catch(e){$('scanFeedback').textContent='Kamera konnte nicht gestartet werden. Bitte Berechtigung prüfen oder Artikel-ID manuell eingeben.'}
 }
 function stopCamera(){if(scanLoop)cancelAnimationFrame(scanLoop);scanLoop=null;if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}$('scanVideo').style.display='none'}
 function renderHome(){const total=items.length,cons=items.filter(x=>x.kind==='consumable');$('homeItems').textContent=total;$('homeCons').textContent=cons.length;$('homeAlerts').textContent=cons.filter(low).length;const host=$('homeWarehouses');host.innerHTML='';warehouses.slice(0,4).forEach(w=>host.append(warehouseCard(w)));if(warehouses.length>4)host.append(Object.assign(document.createElement('div'),{className:'muted',textContent:'+'+(warehouses.length-4)+' weitere Lager'}))}
