@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stocking - Station</title>
+<style>
+:root{--bg:#0e1214;--panel:#171e21;--panel2:#20292d;--line:#344147;--text:#f2f5f6;--muted:#9eabb1;--orange:#f39a38;--green:#62c58c;--yellow:#e7bb55;--red:#ed7777}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% -10%,#30271e 0,transparent 36%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px clamp(16px,4vw,48px);background:#121719ed;border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+.brand{font-size:20px;font-weight:900;letter-spacing:.5px}.brand span{color:var(--orange)}.sub,.muted{color:var(--muted)}.sub{font-size:11px;letter-spacing:.8px}
+.wrap{max-width:1220px;margin:auto;padding:28px clamp(14px,3vw,38px) 60px}.page{display:none}.page.active{display:block}
+.eyebrow{font-size:11px;color:var(--orange);font-weight:850;letter-spacing:1.6px;text-transform:uppercase}h1{font-size:clamp(29px,4vw,42px);line-height:1.12;margin:7px 0 8px}h2{font-size:20px;margin:0 0 12px}h3{font-size:16px;margin:0 0 5px}
+.hero{padding:clamp(24px,4vw,42px);border:1px solid #55402c;border-radius:22px;background:radial-gradient(ellipse at 85% 15%,#51351e 0,transparent 42%),linear-gradient(130deg,#25221e,#191f21 70%);margin-bottom:20px;box-shadow:0 18px 50px #0003}
+.hero p{max-width:620px}.hero-actions,.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
+button,input,select{font:inherit}button{border:1px solid var(--line);border-radius:11px;padding:10px 14px;background:var(--panel2);color:var(--text);cursor:pointer;transition:.15s}button:hover{border-color:var(--orange);transform:translateY(-1px)}button.primary{background:var(--orange);border-color:var(--orange);color:#171717;font-weight:800}button.ghost{background:transparent}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}.tile,.panel,.warehouse-card,.category-card{background:linear-gradient(145deg,#1c2427,#151b1e);border:1px solid var(--line);border-radius:17px;padding:19px;min-width:0}
+.warehouse-card{position:relative;overflow:hidden;min-height:180px;cursor:pointer;transition:.18s}.warehouse-card:hover,.category-card:hover{border-color:var(--orange);transform:translateY(-2px);box-shadow:0 12px 30px #0003}.warehouse-card:after{content:"";position:absolute;width:130px;height:130px;border-radius:50%;right:-42px;top:-44px;background:#f39a3810}
+.symbol{font-size:27px;margin-bottom:12px}.warehouse-card h3{font-size:19px}.warehouse-foot{display:flex;justify-content:space-between;align-items:center;margin-top:20px;color:var(--muted);font-size:12px}
+.top{display:flex;align-items:end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px}.back{margin-bottom:17px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:17px}.stat{background:#20292d;padding:13px;border:1px solid #2e3a40;border-radius:13px}.stat b{display:block;font-size:24px}.stat span{font-size:12px;color:var(--muted)}
+.category-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.category-card{cursor:pointer;min-height:135px}.category-card .symbol{margin-bottom:8px}.category-card p{margin:0;color:var(--muted);font-size:12px}
+input[type=text],input[type=number],select{width:100%;padding:11px 12px;background:#101619;color:var(--text);border:1px solid var(--line);border-radius:10px;min-width:0}.field{margin-top:11px}.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:15px 0}.toolbar input{flex:1;min-width:170px}.item,.cons-row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:15px;margin:9px 0;border:1px solid var(--line);border-radius:14px;background:#20292d}.item.state-present{background:#193326;border-color:#36865b;box-shadow:inset 4px 0 0 var(--green)}.item.state-missing{background:#3a2023;border-color:#a64b50;box-shadow:inset 4px 0 0 var(--red)}.item.state-taken{background:#34291e;border-color:#b47736;box-shadow:inset 4px 0 0 var(--orange)}.item.state-defective{background:#3b301b;border-color:#9c792c;box-shadow:inset 4px 0 0 var(--yellow)}
+.item-name{font-weight:750}.item-meta{font-size:12px;color:var(--muted);margin-top:3px}.item-statuses{display:flex;flex-direction:column;gap:5px;min-width:160px}.item-statuses button{text-align:left;padding:6px 9px;font-size:12px;background:#171d20;color:var(--muted)}.item-statuses button.active[data-status=present]{background:#214a34;border-color:var(--green);color:#a5edbf}.item-statuses button.active[data-status=missing]{background:#592b30;border-color:var(--red);color:#ffb0b0}.item-statuses button.active[data-status=taken]{background:#59402a;border-color:var(--orange);color:#ffd0a0}.item-statuses button.active[data-status=defective]{background:#59451f;border-color:var(--yellow);color:#ffe09a}
+.badge{display:inline-block;font-size:11px;padding:4px 9px;border-radius:30px;background:#30383d;color:var(--muted)}.badge.green{background:#203c2c;color:#8ce0ad}.badge.yellow{background:#493a1e;color:#f5d47e}.badge.red{background:#48272a;color:#ffaaaa}
+.cons-qty{text-align:right;min-width:140px}.cons-qty strong{font-size:21px;display:block}.meter{height:6px;background:#111619;border-radius:10px;margin-top:9px;overflow:hidden}.meter span{display:block;height:100%;background:var(--green)}.cons-row.low{border-color:#9c792c;box-shadow:inset 4px 0 0 var(--yellow)}.cons-row.critical{border-color:#a64b50;box-shadow:inset 4px 0 0 var(--red)}.cons-row.low .meter span{background:var(--yellow)}.cons-row.critical .meter span{background:var(--red)}
+.edit-toggle{position:absolute;top:10px;right:10px;width:36px;height:36px;padding:4px;border-radius:10px}.inline-editor{grid-column:1/-1;border-top:1px solid var(--line);padding-top:13px;margin-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.inline-editor label{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}.edit-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.delete{border-color:#a64b50;color:#ffaaaa}
+.panel{padding:19px}
+.inventory-card{display:block;padding:12px;margin:9px 0;border:1px solid var(--line);border-radius:13px;background:#20292d}
+.inventory-main{display:grid;grid-template-columns:24px minmax(0,1fr) 40px;gap:10px;align-items:center}
+.inventory-main input{width:19px;height:19px;accent-color:var(--orange)}
+.inventory-label b{display:block}.inventory-label small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.inventory-edit{width:38px;height:38px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--text);font-size:20px}
+.inventory-result{margin:9px 0 0 34px;font-size:12px;color:var(--muted)}
+.inventory-detail{grid-template-columns:1fr;gap:6px;margin:12px 0 0 34px;padding-top:12px;border-top:1px solid var(--line)}
+.inventory-detail label{font-size:12px;color:var(--muted);margin-top:5px}
+.inventory-detail input,.inventory-detail select{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:#171d20;color:var(--text)}
+.inventory-row{display:flex;align-items:center;gap:13px;padding:14px;margin:8px 0;border:1px solid var(--line);border-radius:12px;background:#20292d}.inventory-row input{width:20px;height:20px;accent-color:var(--orange)}.inventory-row span{display:flex;flex-direction:column}.inventory-row small{color:var(--muted);font-size:12px}.pick-tabs{display:flex;gap:8px;margin-bottom:14px}.pick-tabs button{flex:1}.manual-hint{font-size:12px;color:var(--muted);margin:8px 0}.manual-articles{display:grid;gap:8px;margin:12px 0}.manual-card{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px;background:#20292d}.manual-card input{width:18px;height:18px;accent-color:var(--orange)}.manual-card b{display:block}.manual-card small{display:block;color:var(--muted);font-size:11px}.manual-card .status{font-size:11px;color:#8fd3a5}@media(max-width:650px){.pick-tabs{flex-direction:column}}
+
+
+.location-levels{display:grid;grid-template-columns:1fr;gap:7px}.selected-location{padding:10px 12px;border:1px solid var(--line);border-radius:10px;color:var(--orange);font-weight:650;margin:8px 0 14px}
+.pick-tabs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 20px}
+.pick-tabs button{min-height:132px;padding:18px 12px;border-radius:17px;font-size:19px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;white-space:normal}
+.pick-tabs button:before{font-size:27px;font-weight:400}
+#tabScan:before{content:"▣"}#tabManual:before{content:"☷"}
+.pick-tabs button small{font-size:13px;font-weight:400;color:var(--muted)}
+.manual-card{grid-template-columns:24px 76px minmax(0,1fr) auto;gap:12px;padding:10px}
+.manual-card img{width:76px;height:76px;object-fit:contain;background:#f4f4f2;border-radius:12px;padding:4px}
+.manual-card .manual-info{min-width:0}
+.manual-card .manual-info b{font-size:16px}
+.manual-card .manual-info small{margin-top:3px}
+.manual-card .status{white-space:nowrap;text-align:right}
+.manual-card input{width:19px;height:19px}
+@media(max-width:520px){.pick-tabs button{min-height:124px;font-size:17px}.manual-card{grid-template-columns:22px 68px minmax(0,1fr);gap:9px}.manual-card img{width:68px;height:68px}.manual-card .status{grid-column:3;text-align:left}}
+.session-head{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}.session-head h3{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.session-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,220px) auto;gap:9px;align-items:center;padding:11px;margin:8px 0;border:1px solid var(--line);border-radius:12px;background:#20292d}.session-row small{display:block;color:var(--muted);font-size:11px}.session-row input{padding:8px}.session-row button{padding:7px 10px}.notice{border-left:3px solid var(--orange);padding:10px 12px;background:#29241e;color:#e8d4bc;border-radius:0 8px 8px 0;font-size:12px;margin-top:14px}.empty{text-align:center;padding:25px;color:var(--muted)}.foot{font-size:11px;color:var(--muted);margin-top:25px}.crumb{color:var(--muted);font-size:13px;margin-bottom:7px}.crumb b{color:var(--text)}
+@media(max-width:650px){.session-row{grid-template-columns:1fr}.session-row button{justify-self:start}}@media(max-width:850px){.tiles,.category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.item{grid-template-columns:1fr}.item-statuses{min-width:0}.cons-row{grid-template-columns:1fr}.cons-qty{text-align:left}.stats{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:520px){header{align-items:flex-start}.sub.right{max-width:110px;text-align:right}.tiles,.category-grid{grid-template-columns:1fr}.stats{gap:6px}.stat{padding:10px}.stat b{font-size:20px}.hero{padding:23px}.wrap{padding-top:20px}}
+
+/* Inventur-Karten: kompakt und mobilfreundlich */
+.inventory-card.inventory-row{display:block;align-items:initial;gap:0;padding:13px;margin:9px 0}
+.inventory-card .inventory-main{display:grid;grid-template-columns:18px minmax(0,1fr) 36px;gap:10px;align-items:center;width:100%}
+.inventory-card .inventory-main input[type="checkbox"]{appearance:auto;-webkit-appearance:checkbox;width:16px;height:16px;min-width:16px;margin:0;padding:0;accent-color:var(--orange);border:0;background:transparent;box-shadow:none}
+.inventory-card .inventory-label{display:block;min-width:0;overflow-wrap:anywhere}
+.inventory-card .inventory-label b{display:block;font-size:15px;line-height:1.35}
+.inventory-card .inventory-label small{display:block;font-size:12px;line-height:1.4;margin-top:4px;color:var(--muted)}
+.inventory-card .inventory-edit{width:34px;height:34px;padding:0;display:grid;place-items:center}
+.inventory-card .inventory-result{margin:8px 0 0 28px;font-size:12px}
+.inventory-card .inventory-detail{display:grid;grid-template-columns:1fr;gap:6px;margin:12px 0 0 28px;padding-top:12px}
+.inventory-card .inventory-detail input:not([type="checkbox"]),.inventory-card .inventory-detail select{display:block;width:100%;min-width:0;box-sizing:border-box;padding:10px 11px;border:1px solid var(--line);border-radius:9px;background:#171d20;color:var(--text);font:inherit}
+.inventory-card .inventory-detail label{display:block;margin-top:6px;font-size:12px;color:var(--muted)}
+.inventory-card .inventory-detail button{justify-self:start;margin-top:8px}
+
+
+.inventory-group{position:sticky;top:0;z-index:2;padding:10px 12px;margin:16px 0 7px;background:#303b40;border:1px solid var(--line);border-radius:9px;color:var(--text);font-weight:750;font-size:13px}
+
+.brand{color:#f4f5f6}
+.brand .brand-stock{color:#f4f5f6}
+.brand .brand-station{color:#df4148}
+
+.report-row{padding:13px 0;border-bottom:1px solid var(--line);display:grid;gap:7px}.report-row:last-child{border-bottom:0}
+.report-bar{height:8px;border-radius:20px;background:#111719;overflow:hidden}.report-bar span{display:block;height:100%;background:var(--orange);border-radius:20px}
+.report-row button{justify-self:start}
+
+.app-header{padding:12px clamp(14px,4vw,42px);min-height:76px}
+.brand-lockup{display:flex;align-items:center;gap:12px;min-width:0}
+.brand-mark{width:44px;height:44px;flex:0 0 44px;color:#f1f3f4}
+.brand{font-size:clamp(18px,2.4vw,25px);font-weight:850;letter-spacing:1.15px;line-height:1.1;white-space:nowrap}
+.brand .brand-stock{color:#f4f5f6}.brand .brand-station{color:#df4148}
+.sub{font-size:10px;letter-spacing:1.25px;margin-top:5px}
+.header-tag{font-size:10px;letter-spacing:1.5px;text-align:right;line-height:1.5;color:var(--muted);font-weight:700}
+.home-welcome{margin:8px 0 17px}
+.home-welcome h1{font-size:clamp(24px,4vw,32px);margin:3px 0 4px}
+.home-welcome p{margin:0;font-size:13px}
+.home-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.home-action{min-height:112px;padding:13px 12px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:4px;border-radius:15px;background:linear-gradient(145deg,#20292d,#171e21);border:1px solid #35434a}
+.home-action:active{transform:scale(.985)}
+.home-action .home-icon{width:32px;height:32px;display:grid;place-items:center;border-radius:10px;background:#df41481c;color:#f39a38;font-size:22px;margin-bottom:3px}
+.home-action b{font-size:14px;line-height:1.2}
+.home-action small{font-size:11px;color:var(--muted);line-height:1.25}
+.home-action.action-scan{border-color:#a76532;background:linear-gradient(145deg,#38291f,#202326)}
+.home-action.action-scan .home-icon{background:#f39a3830;color:#ffb35f}
+.quick-scan-panel{margin-top:16px;scroll-margin-top:90px}
+.home-footer{display:flex;justify-content:space-between;margin-top:18px;padding:12px 2px;color:#77848a;font-size:9px;letter-spacing:1.5px}
+.legacy-home-data{display:none!important}
+.wrap{padding-top:17px;padding-bottom:24px}
+@media(min-width:650px){.home-actions{grid-template-columns:repeat(3,minmax(0,1fr))}.home-action{min-height:125px}}
+
+.warehouse-quickstats{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px;color:var(--muted);font-size:12px}
+.warehouse-quickstats span{background:#1b2529;border:1px solid #344148;border-radius:999px;padding:7px 10px}
+.warehouse-quickstats b{color:#f4f6f7;margin-right:3px}
+.warehouse-list-panel{padding:12px!important}
+.warehouse-search{display:flex;align-items:center;gap:9px;background:#101619;border:1px solid #3a464c;border-radius:12px;padding:0 12px;margin-bottom:9px}
+.warehouse-search>span{font-size:22px;color:#aab5ba}
+.warehouse-search input{border:0!important;background:transparent!important;box-shadow:none!important;padding:13px 0!important;min-width:0}
+.warehouse-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.warehouse-filters select{min-width:0;padding:10px;font-size:13px}
+.compact-warehouse-list{display:grid;gap:6px}
+.compact-item-row{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:10px 8px;border:1px solid #303d43;border-radius:12px;background:#1a2428;color:var(--text);min-height:72px}
+.compact-item-row:active{background:#26343a}
+.compact-item-thumb{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:10px;background:#27343a;color:#e9a04b;font-size:22px;overflow:hidden}
+.compact-item-thumb img{width:100%;height:100%;object-fit:cover}
+.compact-item-main{display:grid;gap:3px;min-width:0;flex:1}
+.compact-item-main b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.compact-item-main small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.compact-item-main .compact-item-foot{font-size:11px}
+.compact-item-foot.is-ok{color:#6ed0a0}.compact-item-foot.is-low{color:#f2bb60}.compact-item-foot.is-alert{color:#f18a7e}
+.compact-item-arrow{font-size:25px;color:#87959b;padding:0 4px}
+.warehouse-detail{margin-top:12px;scroll-margin-top:100px}
+.detail-quantity{font-size:18px;font-weight:700}
+
+.qr-label-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.qr-label{background:#fff;color:#111;border:1px solid #bbb;border-radius:10px;padding:12px;display:flex;align-items:center;text-align:center;flex-direction:column;gap:5px;break-inside:avoid}
+.qr-label img{width:100%;max-width:145px;image-rendering:pixelated}
+.qr-label b{font-size:14px;color:#111}.qr-label strong{font-size:16px;letter-spacing:1px;color:#111}.qr-label small{font-size:9px;letter-spacing:1px;color:#555}
+@media print{body{background:#fff!important;color:#111!important}body *{visibility:hidden!important}#qrLabels,#qrLabels *{visibility:visible!important}#qrLabels{display:block!important;position:absolute;left:0;top:0;width:100%;padding:8mm!important}#qrLabels .back,#qrLabels .top .muted,#qrLabels .actions,#qrLabels .notice{display:none!important}.qr-label-grid{grid-template-columns:repeat(3,1fr);gap:8mm}.qr-label{border:1px solid #333;border-radius:2mm;padding:4mm}}
+</style></head><body>
+<header class="app-header">
+ <div class="brand-lockup">
+  <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+   <path d="M7 25 32 9l25 16v30H7Z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/>
+   <path d="M15 29h34M15 39h34M15 49h34M23 29v20m18-20v20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+   <path d="M26 9V4h12v5" fill="none" stroke="#df4148" stroke-width="3.5" stroke-linecap="round"/>
+  </svg>
+  <div><div class="brand"><span class="brand-stock">STOCKING</span><span class="brand-station"> STATION</span></div><div class="sub">SCHMIEDE 57 · LAGER & WERKSTATT</div></div>
+ </div>
+ <div class="header-tag">INVENTORY<br> & STORAGE</div>
+</header>
+<main class="wrap">
+<section id="home" class="page active">
+ <div class="home-welcome"><div class="eyebrow">Lager & Werkstatt</div><h1>Was möchtest du tun?</h1><p class="muted">Direkt zum gewünschten Arbeitsbereich.</p></div>
+ <div class="home-actions">
+  <button class="home-action action-scan" onclick="openScanMode('scan')"><span class="home-icon">▣</span><b>Scannen</b><small>QR-Code oder Artikel-ID</small></button>
+  <button class="home-action" onclick="openScanMode('manual')"><span class="home-icon">☷</span><b>Manuell erfassen</b><small>Lagerort und Artikel wählen</small></button>
+  <button class="home-action" onclick="showPage('warehouses')"><span class="home-icon">▤</span><b>Lager</b><small>Standorte und Fächer</small></button>
+  <button class="home-action" onclick="startOverallInventory()"><span class="home-icon">✓</span><b>Inventur</b><small>Gesamtbestand prüfen</small></button>
+  <button class="home-action" onclick="showPage('inventoryReport')"><span class="home-icon">▥</span><b>Auswertung</b><small>Geprüft, offen, je Lager</small></button>
+  <button class="home-action" onclick="openNew()"><span class="home-icon">＋</span><b>Artikel anlegen</b><small>Werkzeug oder Material</small></button>
+  <button class="home-action" onclick="showPage('allItems')"><span class="home-icon">▦</span><b>Gesamtbestand</b><small>Alle Artikel durchsuchen</small></button>
+  <button class="home-action" onclick="showPage('qrLabels')"><span class="home-icon">▦</span><b>QR-Codes</b><small>Etiketten anzeigen und drucken</small></button>
+ </div>
+ <div id="quickScanPanel" class="panel quick-scan-panel" style="display:none">
+  <div class="top"><div><div class="eyebrow">Schnellerfassung</div><h2 id="quickScanTitle">Artikel scannen</h2></div><button class="ghost" onclick="closeScanPanel()">✕ Schließen</button></div>
+  <div class="pick-tabs"><button id="tabScan" class="primary" onclick="switchPickMode('scan')">Scannen</button><button id="tabManual" class="ghost" onclick="switchPickMode('manual')">Manuell auswählen</button></div>
+  <div id="scanMode"><div class="field"><label>QR-Code scannen oder Artikel-ID eingeben</label><input id="scanCode" type="text" placeholder="z. B. SS-1" autocomplete="off"></div><div class="actions"><button class="primary" onclick="processScan()">Artikel erfassen</button><button onclick="startCamera()">Kamera starten</button><button class="ghost" onclick="stopCamera()">Kamera stoppen</button></div><video id="scanVideo" playsinline style="display:none;width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-top:12px;background:#050707"></video></div>
+  <div class="field"><label>Gemeinsamer Zielort für diesen Vorgang (optional)</label><input id="scanDestination" type="text" placeholder="z. B. Servicefahrzeug 1"></div>
+  <div id="manualMode" style="display:none"><div class="field"><label>1. Lagerort Schritt für Schritt auswählen</label><div id="locationLevels" class="location-levels"></div><div id="selectedLocation" class="selected-location">Bitte zuerst einen Lagerort auswählen.</div></div><div class="field"><label>2. Artikel im ausgewählten Lagerort suchen</label><input id="manualSearch" type="search" placeholder="z. B. Stichsäge, Bosch, SS-17" oninput="renderManualArticles()"></div><div class="manual-hint">Angezeigt werden die Artikel, die laut Bestand an diesem Lagerort sein sollten.</div><div id="manualArticles" class="manual-articles"></div><div class="actions"><button class="primary" onclick="addManualSelection()">Ausgewählte Artikel übernehmen</button></div></div>
+  <div id="scanFeedback" class="notice">Scans werden zunächst nur gesammelt. Erst mit „Vorgang abschließen“ werden die Bewegungen gebucht.</div>
+  <div class="session-head"><h3>Aktueller Entnahmevorgang <span id="sessionCount" class="badge">0 Artikel</span></h3><div id="sessionList" class="session-list"><div class="empty">Noch keine Artikel erfasst.</div></div><div class="actions"><button class="primary" onclick="finishPickSession()">Vorgang abschließen</button><button class="ghost" onclick="cancelPickSession()">Vorgang abbrechen</button></div></div>
+ </div>
+ <div class="home-footer"><span>STOCKING STATION</span><span>BY SCHMIEDE 57</span></div>
+ <!-- Kompatible Dashboard-Zähler für die Bestandslogik -->
+ <div class="legacy-home-data" aria-hidden="true"><b id="homeItems">0</b><b id="homeCons">0</b><b id="homeAlerts">0</b><div id="homeWarehouses"></div><input id="globalSearch"><div id="searchResults"></div></div>
+</section>
+<section id="warehouses" class="page">
+ <button class="ghost back" onclick="showPage('home')">← Startseite</button>
+ <div class="top"><div><div class="eyebrow">Standorte</div><h1>Lagerübersicht</h1><div class="muted">Wähle ein Lager oder starte eine Inventur über den gesamten Bestand.</div></div><div class="actions"><button onclick="showPage('inventoryReport')">Auswertung</button><button onclick="startOverallInventory()">☷ Gesamtinventur starten</button><button class="primary" onclick="addWarehouse()">+ Lager hinzufügen</button></div></div>
+ <div id="warehouseGrid" class="tiles"></div>
+</section>
+<section id="warehouse" class="page">
+ <button class="ghost back" onclick="showPage('warehouses')">← Alle Lager</button>
+ <div class="top"><div><div class="eyebrow">Lagerstandort</div><h1 id="warehouseTitle">Lager 1</h1><div class="muted" id="warehouseSummary">Artikelübersicht</div></div><div class="actions"><button onclick="showPage('inventoryReport')">Auswertung</button><button onclick="startInventory()">Inventur</button><button class="primary" onclick="openNew()">+ Artikel</button></div></div>
+ <div class="warehouse-quickstats"><span><b id="whItems">0</b> Artikel</span><span><b id="whCons">0</b> Verbrauchsmaterial</span><span><b id="whAlerts">0</b> Hinweise</span></div>
+ <div class="panel warehouse-list-panel">
+  <div class="warehouse-search"><span>⌕</span><input id="warehouseSearch" type="search" placeholder="Artikel suchen …" oninput="renderWarehouse()"></div>
+  <div class="warehouse-filters"><select id="warehouseFilter" onchange="renderWarehouse()"><option value="">Alle Kategorien</option><option value="tools">Werkzeuge</option><option value="consumables">Verbrauchsmaterial</option><option value="spares">Ersatzteile</option><option value="other">Sonstiges</option></select><select id="warehouseLocationFilter" onchange="renderWarehouse()"><option value="">Alle Lagerorte</option></select></div>
+  <div id="warehouseItems" class="compact-warehouse-list"></div>
+ </div>
+ <div id="warehouseItemDetail" class="panel warehouse-detail" style="display:none"></div>
+</section>
+<section id="inventory" class="page">
+ <button class="ghost back" onclick="showPage('warehouse')">← Zurück zum Lager</button>
+ <div class="top"><div><div class="eyebrow">Manuelle Bestandskontrolle</div><h1 id="inventoryTitle">Inventur</h1><div class="muted">Diese Prüfliste wird nur auf deinen ausdrücklichen Start geöffnet. Hake Artikel ab, die du kontrolliert hast.</div></div><button class="primary" onclick="finishInventory()">Inventur beenden</button></div>
+ <div class="stat"><b id="inventoryProgress">0 / 0</b><span>Kontrollierte Artikel</span></div>
+ <div id="inventoryList"></div>
+</section>
+<section id="inventoryReport" class="page">
+ <button class="ghost back" onclick="showPage('warehouses')">← Zur Lagerübersicht</button>
+ <div class="top"><div><div class="eyebrow">Inventur-Auswertung</div><h1>Gesamtübersicht</h1><div class="muted">Geprüfte Artikel, offene Prüfungen und Fortschritt je Lager.</div></div><button onclick="renderInventoryReport()">↻ Aktualisieren</button></div>
+ <div class="stats"><div class="stat"><b id="reportChecked">0</b><span>Geprüft</span></div><div class="stat"><b id="reportOpen">0</b><span>Offen</span></div><div class="stat"><b id="reportTotal">0</b><span>Artikel gesamt</span></div></div>
+ <div class="panel"><h2>Übersicht der einzelnen Lager</h2><div id="reportWarehouses"></div></div>
+ <div class="panel"><h2>Letzte Inventuren</h2><div id="reportHistory"></div></div>
+</section>
+<section id="category" class="page">
+ <button class="ghost back" onclick="showPage('warehouse')">← Zur Lagerübersicht</button>
+ <div class="crumb" id="categoryCrumb"></div><div class="top"><div><div class="eyebrow">Bereich</div><h1 id="categoryTitle">Werkzeuge</h1><div class="muted" id="categoryDesc"></div></div><button class="primary" onclick="openNew()">+ Artikel anlegen</button></div>
+ <div class="toolbar"><input id="categorySearch" type="text" placeholder="In diesem Bereich suchen …" oninput="renderCategory()"><button onclick="showPage('warehouse')">Bereiche</button></div><div id="categoryItems"></div>
+</section>
+<section id="allItems" class="page">
+ <button class="ghost back" onclick="showPage('home')">← Startseite</button><div class="top"><div><div class="eyebrow">Gesamtbestand</div><h1>Alle Artikel</h1><div class="muted">Lagerübergreifend suchen und filtern.</div></div><button class="primary" onclick="openNew()">+ Artikel anlegen</button></div>
+ <div class="toolbar"><input id="allSearch" type="text" placeholder="Artikel suchen …" oninput="renderAll()"><select id="allWarehouse" onchange="renderAll()"><option value="">Alle Lager</option></select><select id="allType" onchange="renderAll()"><option value="">Alle Artikelarten</option><option value="tool">Werkzeuge / Einzelartikel</option><option value="consumable">Verbrauchsmaterial</option></select></div><div id="allList"></div>
+</section>
+<section id="newItem" class="page">
+ <button class="ghost back" onclick="goBack()">← Zurück</button><div class="top"><div><div class="eyebrow">Bestand erweitern</div><h1>Neuen Artikel anlegen</h1><div class="muted">Ordne jeden Artikel einem Lager und einem Bereich zu.</div></div></div>
+ <div class="panel" style="max-width:760px"><div class="field"><label>Artikelart</label><select id="newType"><option value="tool">Werkzeug / Einzelartikel</option><option value="consumable">Verbrauchsmaterial</option></select></div>
+ <div class="field"><label>Bezeichnung</label><input id="newName" type="text" placeholder="z. B. Ratsche 1/2 Zoll"></div>
+ <div class="field"><label>Lager</label><select id="newWarehouse"></select></div>
+ <div class="field"><label>Unterbereich</label><select id="newCategory"></select></div>
+ <div id="toolFields"><div class="field"><label>Anzahl</label><input id="newQty" type="number" min="0" value="1"></div></div>
+ <div id="consFields" style="display:none"><div class="field"><label>Aktuelle Menge (ca.)</label><input id="newAmount" type="number" min="0" step="0.1" placeholder="z. B. 250"></div><div class="field"><label>Einheit</label><select id="newUnit"><option>Stück</option><option>Meter</option><option>Liter</option></select></div><div class="field"><label>Mindestbestand / Nachbestellgrenze</label><input id="newMin" type="number" min="0" step="0.1" placeholder="z. B. 100"></div></div>
+ <div class="field"><label>Genauer Lagerort (optional)</label><input id="newLoc" type="text" placeholder="z. B. Regal 2 · Fach B"></div><div class="actions"><button class="primary" id="saveNew">Artikel speichern</button><button onclick="showPage('warehouses')">Abbrechen</button></div>
+ <div class="notice">Werkzeuge und Einzelartikel erhalten einen Zustand. Verbrauchsmaterial wird über Menge, Einheit und Mindestbestand verwaltet.</div></div>
+</section>
+<p class="foot">Stocking - Station 0.9 · Lokaler Prototyp. Daten bleiben in diesem Browser gespeichert. QR-Scanner, Benutzerverwaltung, Server-Synchronisierung und Backups sind noch nicht integriert.</p>
+<section id="qrLabels" class="page">
+ <button class="ghost back" onclick="showPage('home')">← Startseite</button>
+ <div class="top"><div><div class="eyebrow">Kennzeichnung</div><h1>Artikel-QR-Codes</h1><div class="muted">Jeder Code enthält die feste Artikel-ID. Etiketten ausdrucken und am Teil befestigen.</div></div></div>
+ <div class="actions"><button class="primary" onclick="window.print()">QR-Etiketten drucken</button><button onclick="showPage('home')">Fertig</button></div>
+ <div class="notice">Testpaket: fünf vorbereitete Werkzeug-QR-Codes für SS-1 bis SS-5.</div>
+ <div id="qrLabelGrid" class="qr-label-grid"></div>
+ <div class="notice">Die fünf QR-Bilder sind im Prototyp hinterlegt. Automatische QR-Erzeugung für neu angelegte Artikel wird später ergänzt.</div>
+</section>
+</main>
+<script>
+const categories=[{id:'tools',name:'Werkzeuge',icon:'🔧',desc:'Werkzeuge und Geräte mit Zustandsanzeige',type:'tool'},{id:'consumables',name:'Verbrauchsmaterial',icon:'📦',desc:'Mengen, Einheiten und Mindestbestände',type:'consumable'},{id:'spares',name:'Ersatzteile',icon:'⚙️',desc:'Ersatz- und Austauschteile',type:'tool'},{id:'other',name:'Sonstiges',icon:'🧰',desc:'Weitere Artikel und Ausstattung',type:'tool'}];
+let warehouses=[{id:'w1',name:'Lager 1',desc:'Hauptlager'},{id:'w2',name:'Lager 2',desc:'Werkstatt'},{id:'w3',name:'Lager 3',desc:'Materiallager'},{id:'w4',name:'Lager 4',desc:'Außenlager'}];
+const demo=[
+{id:1,name:'Stichsäge',kind:'tool',qty:1,status:'present',warehouse:'w1',category:'tools',loc:'Hauptlager › Werkstatt › Schrank 2 · Fach 2B',image:'https://commons.wikimedia.org/wiki/Special:FilePath/Makita_DJV181.jpg?width=500'},
+{id:2,name:'Akkuschrauber',kind:'tool',qty:2,status:'present',warehouse:'w1',category:'tools',loc:'Hauptlager › Werkstatt › Schrank 2 · Fach 2C',image:'https://commons.wikimedia.org/wiki/Special:FilePath/Black_and_Decker_JS600_loaded.jpg?width=500'},
+{id:3,name:'Winkelschleifer',kind:'tool',qty:1,status:'present',warehouse:'w1',category:'tools',loc:'Hauptlager › Werkstatt › Schrank 2 · Fach 2D',image:'https://commons.wikimedia.org/wiki/Special:FilePath/Makita_angle_grinder.jpg?width=500'},
+{id:4,name:'Akku-Bohrhammer',kind:'tool',qty:1,status:'present',warehouse:'w1',category:'tools',loc:'Hauptlager › Werkstatt › Schrank 2 · Fach 2E',image:''},
+{id:5,name:'Ratsche 1/2 Zoll',kind:'tool',qty:1,status:'present',warehouse:'w1',category:'tools',loc:'Hauptlager › Werkstatt › Schrank 1 · Fach 1A',image:''},
+{id:6,name:'Steckschlüsselsatz',kind:'tool',qty:1,status:'present',warehouse:'w1',category:'tools',loc:'Hauptlager › Werkstatt › Werkbank 02',image:''},
+{id:7,name:'Schleifpad 75 mm P3000',kind:'consumable',amount:44,unit:'Stück',min:10,warehouse:'w3',category:'consumables',loc:'Hauptlager › Materialschrank',image:''},
+{id:8,name:'Sechskantschraube M8',kind:'consumable',amount:250,unit:'Stück',min:100,warehouse:'w1',category:'consumables',loc:'Hauptlager › Schublade 03',image:''},
+{id:9,name:'Kabel 1,5 mm²',kind:'consumable',amount:18,unit:'Meter',min:5,warehouse:'w3',category:'consumables',loc:'Hauptlager › Materialregal',image:''},
+{id:10,name:'Bohrfutter 13 mm',kind:'tool',qty:2,status:'present',warehouse:'w2',category:'spares',loc:'Hauptlager › Ersatzteilregal',image:''}
+];
+let items=[],activeWarehouse='w1',activeCategory='tools',previousPage='home';
+try{
+ warehouses=JSON.parse(localStorage.getItem('s57-wh-v07'))||warehouses;
+ const saved=localStorage.getItem('s57-items-v07');
+ if(saved){items=JSON.parse(saved)}
+ else{
+  const oldTools=JSON.parse(localStorage.getItem('s57-tools-v05')||'null');
+  const oldCons=JSON.parse(localStorage.getItem('s57-cons-v05')||'null');
+  if(oldTools||oldCons){
+   items=[...(oldTools||[]).map(x=>({...x,kind:'tool',warehouse:'w1',category:'tools',loc:x.loc||'Noch nicht zugeordnet'})),...(oldCons||[]).map(x=>({...x,kind:'consumable',warehouse:'w1',category:'consumables',loc:x.loc||'Noch nicht zugeordnet'}))];
+  }else items=demo;
+ }
+}catch(e){items=demo}
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem('s57-wh-v07',JSON.stringify(warehouses));localStorage.setItem('s57-items-v07',JSON.stringify(items));refresh()}
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(id).classList.add('active');if(id==='home')renderHome();if(id==='warehouses')renderWarehouses();if(id==='warehouse')renderWarehouse();if(id==='inventory')renderInventory();if(id==='inventoryReport')renderInventoryReport();if(id==='category')renderCategory();if(id==='allItems')renderAll();if(id==='qrLabels')renderQrLabels()}
+function goBack(){showPage(previousPage)}
+function openNew(){previousPage=document.querySelector('.page.active')?.id||'home';fillWarehouseSelect();$('newName').value='';$('newLoc').value='';$('newType').value='tool';toggleNewType();$('newWarehouse').value=activeWarehouse;fillCategorySelect();$('newCategory').value=activeCategory;showPage('newItem')}
+function fillWarehouseSelect(){const s=$('newWarehouse');s.innerHTML='';warehouses.forEach(w=>{const o=document.createElement('option');o.value=w.id;o.textContent=w.name;s.append(o)})}
+function fillCategorySelect(){const s=$('newCategory');s.innerHTML='';const kind=$('newType').value;categories.filter(c=>kind==='consumable'?c.id==='consumables':c.id!=='consumables').forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name;s.append(o)})}
+function toggleNewType(){const c=$('newType').value==='consumable';$('consFields').style.display=c?'block':'none';$('toolFields').style.display=c?'none':'block';fillCategorySelect()}
+$('newType').onchange=toggleNewType;
+$('newWarehouse').onchange=()=>{activeWarehouse=$('newWarehouse').value};
+
+let cameraStream=null,scanLoop=null;
+let pickSession=[];
+let movementHistory=JSON.parse(localStorage.getItem('s57-movements-v10')||'[]');
+function normalizeScan(s){return String(s||'').trim().replace(/^https?:\/\/[^/]+\//,'').replace(/^stocking:/i,'').replace(/^SS-/i,'')}
+let manualSelected=new Set();
+function openScanMode(mode){
+ showPage('home');
+ const panel=document.getElementById('quickScanPanel');panel.style.display='block';
+ switchPickMode(mode);
+ document.getElementById('quickScanTitle').textContent=mode==='manual'?'Manuell erfassen':'Artikel scannen';
+ panel.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function closeScanPanel(){
+ stopCamera();
+ document.getElementById('quickScanPanel').style.display='none';
+}
+function switchPickMode(mode){
+ $('scanMode').style.display=mode==='scan'?'block':'none';
+ $('manualMode').style.display=mode==='manual'?'block':'none';
+ $('tabScan').className=mode==='scan'?'primary':'ghost';
+ $('tabManual').className=mode==='manual'?'primary':'ghost';
+ if(mode==='manual'){fillManualLocations();renderManualArticles()}
+}
+let selectedManualLocation='';
+function splitLocation(loc){
+ const chunks=String(loc||'Standort unbekannt').split(' › ').flatMap(part=>part.split(' · ').map(x=>x.trim()).filter(Boolean));
+ return chunks.length?chunks:['Standort unbekannt'];
+}
+function fillManualLocations(){
+ selectedManualLocation='';
+ const host=$('locationLevels');if(!host)return;host.innerHTML='';
+ const paths=items.filter(x=>x.kind!=='consumable').map(x=>splitLocation(x.loc));
+ const maxDepth=Math.max(1,...paths.map(p=>p.length));
+ for(let depth=0;depth<maxDepth;depth++){
+  const wrap=document.createElement('div');wrap.className='field';
+  const label=document.createElement('label');label.textContent=['Lager / Standort','Gebäude oder Bereich','Raum / Schrank','Fach / Ebene','Unterfach'][Math.min(depth,4)];
+  const sel=document.createElement('select');sel.dataset.depth=depth;
+  sel.innerHTML='<option value="">Bitte auswählen …</option>';
+  const parent=manualPath.slice(0,depth);
+  const options=[...new Set(paths.filter(p=>parent.every((v,i)=>p[i]===v)&&p[depth]).map(p=>p[depth]))].sort((a,b)=>a.localeCompare(b,'de'));
+  options.forEach(value=>{const o=document.createElement('option');o.value=value;o.textContent=value;sel.append(o)});
+  sel.onchange=()=>{
+   manualPath=manualPath.slice(0,depth);if(sel.value)manualPath.push(sel.value);
+   selectedManualLocation='';
+   [...host.querySelectorAll('select')].forEach(el=>{if(Number(el.dataset.depth)>depth)el.parentElement.remove()});
+   if(sel.value)appendNextLocationLevel(paths,depth+1);
+   updateSelectedLocation(paths);renderManualArticles();
+  };
+  wrap.append(label,sel);host.append(wrap);
+  if(depth>0)break;
+ }
+ manualPath=[];updateSelectedLocation(paths);renderManualArticles();
+}
+let manualPath=[];
+function appendNextLocationLevel(paths,depth){
+ const host=$('locationLevels');const parent=manualPath.slice(0,depth);
+ const options=[...new Set(paths.filter(p=>parent.every((v,i)=>p[i]===v)&&p[depth]).map(p=>p[depth]))].sort((a,b)=>a.localeCompare(b,'de'));
+ if(!options.length)return;
+ const wrap=document.createElement('div');wrap.className='field';
+ const label=document.createElement('label');label.textContent=['Lager / Standort','Gebäude oder Bereich','Raum / Schrank','Fach / Ebene','Unterfach'][Math.min(depth,4)];
+ const sel=document.createElement('select');sel.dataset.depth=depth;sel.innerHTML='<option value="">Bitte auswählen …</option>';
+ options.forEach(value=>{const o=document.createElement('option');o.value=value;o.textContent=value;sel.append(o)});
+ sel.onchange=()=>{
+  manualPath=manualPath.slice(0,depth);if(sel.value)manualPath.push(sel.value);
+  [...host.querySelectorAll('select')].forEach(el=>{if(Number(el.dataset.depth)>depth)el.parentElement.remove()});
+  if(sel.value)appendNextLocationLevel(paths,depth+1);
+  updateSelectedLocation(paths);renderManualArticles();
+ };
+ wrap.append(label,sel);host.append(wrap);
+}
+function updateSelectedLocation(paths){
+ const match=paths.some(p=>manualPath.length===p.length&&manualPath.every((v,i)=>p[i]===v));
+ selectedManualLocation=match?manualPath.join(' › '):'';
+ $('selectedLocation').textContent=selectedManualLocation||'Bitte den nächsten Lagerort-Schritt auswählen.';
+}
+function renderManualArticles(){
+ const host=$('manualArticles');if(!host)return;host.innerHTML='';
+ const loc=selectedManualLocation,query=($('manualSearch').value||'').trim().toLowerCase();
+ if(!loc){host.innerHTML='<div class="empty">Wähle zuerst Lager, Bereich, Schrank und gegebenenfalls Fach aus.</div>';return}
+ const found=items.filter(x=>x.kind!=='consumable'&&(x.loc||'Standort unbekannt')===loc&&[x.name,String(x.id),x.category||''].join(' ').toLowerCase().includes(query));
+ if(!found.length){host.innerHTML='<div class="empty">Keine passenden Artikel an diesem Lagerort gefunden.</div>';return}
+ found.forEach(item=>{
+  const label=document.createElement('label');label.className='manual-card';
+  const cb=document.createElement('input');cb.type='checkbox';cb.checked=manualSelected.has(String(item.id));
+  cb.onchange=()=>{if(cb.checked)manualSelected.add(String(item.id));else manualSelected.delete(String(item.id))};
+  const photo=document.createElement('img');photo.alt='Foto von '+item.name;photo.src=item.image||'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%23e5e7e5%22/%3E%3Cpath d=%22M22 66h56M30 58l10-25h20l10 25M42 33v-9h16v9%22 stroke=%22%236b7477%22 stroke-width=%225%22 fill=%22none%22 stroke-linecap=%22round%22/%3E%3C/svg%3E';photo.onerror=()=>{photo.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%23e5e7e5%22/%3E%3Cpath d=%22M22 66h56M30 58l10-25h20l10 25M42 33v-9h16v9%22 stroke=%22%236b7477%22 stroke-width=%225%22 fill=%22none%22 stroke-linecap=%22round%22/%3E%3C/svg%3E'};
+  const info=document.createElement('span');info.className='manual-info';const b=document.createElement('b');b.textContent=item.name;const small=document.createElement('small');small.textContent='SS-'+item.id+' · '+(item.category||'Artikel')+' · '+(item.loc.split('·').pop()||'');
+  const status=document.createElement('span');status.className='status';status.textContent=item.status==='taken'?'Entnommen':'Laut Bestand vorhanden';
+  info.append(b,small);label.append(cb,photo,info,status);host.append(label);
+ });
+}
+function addManualSelection(){
+ const chosen=[...manualSelected];let added=0,skipped=0;
+ chosen.forEach(id=>{
+  const item=items.find(x=>String(x.id)===id);if(!item)return;
+  if(pickSession.some(x=>String(x.itemId)===id)){skipped++;return}
+  pickSession.push({itemId:item.id,override:''});added++;
+ });
+ manualSelected.clear();renderManualArticles();renderPickSession();
+ setScanFeedback(added+' Artikel zur Entnahmeliste hinzugefügt.'+(skipped?' '+skipped+' waren bereits enthalten.':''),'var(--green)');
+}
+function processScan(value){
+ const raw=value||$('scanCode').value;const key=normalizeScan(raw);
+ const item=items.find(x=>String(x.id)===key||String(x.name).toLowerCase()===key.toLowerCase());
+ if(!item){setScanFeedback('Kein passender Artikel gefunden. Prüfe den QR-Code oder die Artikel-ID.','var(--red)');return}
+ if(item.kind==='consumable'){
+  setScanFeedback('Verbrauchsmaterial erkannt: '+item.name+'. Es wurde nicht zur Entnahmeliste hinzugefügt. Dafür braucht es eine separate Mengenbuchung.','var(--yellow)');
+  $('scanCode').value='';return;
+ }
+ if(pickSession.some(x=>String(x.itemId)===String(item.id))){
+  setScanFeedback(item.name+' ist bereits in diesem Vorgang enthalten. Doppelscan wurde ignoriert.','var(--yellow)');
+  $('scanCode').value='';return;
+ }
+ pickSession.push({itemId:item.id,override:''});
+ renderPickSession();
+ setScanFeedback('Zur Liste hinzugefügt: '+item.name+'. Noch nicht gebucht.','var(--green)');
+ $('scanCode').value='';$('scanCode').focus();
+}
+function setScanFeedback(message,color){
+ $('scanFeedback').textContent=message;
+ $('scanFeedback').style.borderColor=color||'var(--orange)';
+}
+function renderPickSession(){
+ const host=$('sessionList');host.innerHTML='';
+ $('sessionCount').textContent=pickSession.length+' Artikel';
+ if(!pickSession.length){host.innerHTML='<div class="empty">Noch keine Artikel erfasst. Scanne den ersten Artikel.</div>';return}
+ pickSession.forEach((entry,index)=>{
+  const item=items.find(x=>String(x.id)===String(entry.itemId));if(!item)return;
+  const row=document.createElement('div');row.className='session-row';
+  const info=document.createElement('div');info.innerHTML='<b></b><small></small>';
+  info.querySelector('b').textContent=item.name;
+  info.querySelector('small').textContent='ID: SS-'+item.id+' · Ausgangsort: '+(item.loc||'unbekannt');
+  const dest=document.createElement('input');dest.type='text';dest.placeholder='Einzelner Zielort (optional)';dest.value=entry.override;
+  dest.setAttribute('aria-label','Zielort für '+item.name);
+  dest.oninput=()=>{entry.override=dest.value};
+  const remove=document.createElement('button');remove.textContent='Entfernen';remove.className='ghost';remove.onclick=()=>{pickSession.splice(index,1);renderPickSession()};
+  row.append(info,dest,remove);host.append(row);
+ });
+}
+function finishPickSession(){
+ if(!pickSession.length){setScanFeedback('Die Liste ist noch leer. Bitte zuerst Artikel scannen.','var(--yellow)');return}
+ const common=$('scanDestination').value.trim();
+ const transaction='V'+Date.now();const timestamp=new Date().toLocaleString('de-DE');
+ let booked=0;
+ pickSession.forEach(entry=>{
+  const item=items.find(x=>String(x.id)===String(entry.itemId));if(!item)return;
+  const from=item.loc||'Standort unbekannt';
+  const destination=(entry.override||'').trim()||common;
+  if(destination){item.loc=destination;item.status='present';item.movement='Umgebucht'}
+  else{item.loc='Entnommen · Standort offen';item.status='taken';item.movement='Entnommen'}
+  movementHistory.push({transaction,itemId:item.id,name:item.name,from,to:item.loc,action:destination?'Umgebucht':'Entnommen',timestamp});
+  booked++;
+ });
+ localStorage.setItem('s57-movements-v10',JSON.stringify(movementHistory));
+ pickSession=[];$('scanDestination').value='';renderPickSession();save();fillManualLocations();
+ setScanFeedback('Vorgang abgeschlossen: '+booked+' Artikel wurden gebucht. Bewegungen sind lokal gespeichert.','var(--green)');
+}
+function cancelPickSession(){
+ if(!pickSession.length){setScanFeedback('Es gibt keinen offenen Vorgang.');return}
+ const count=pickSession.length;pickSession=[];$('scanDestination').value='';renderPickSession();
+ setScanFeedback('Vorgang abgebrochen. '+count+' erfasste Artikel wurden nicht verändert.','var(--yellow)');
+}
+async function startCamera(){
+ if(!navigator.mediaDevices?.getUserMedia){$('scanFeedback').textContent='Kamera nicht verfügbar. Öffne die App über HTTPS oder localhost und erlaube den Kamerazugriff. Alternativ Artikel-ID manuell eingeben.';return}
+ if(!('BarcodeDetector' in window)){ $('scanFeedback').textContent='Dieser Browser unterstützt den eingebauten QR-Scanner nicht. Bitte aktuellen Chrome verwenden oder Artikel-ID manuell eingeben.';return}
+ try{
+  const detector=new BarcodeDetector({formats:['qr_code']});
+  cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  const video=$('scanVideo');video.srcObject=cameraStream;video.style.display='block';await video.play();
+  const tick=async()=>{if(!cameraStream)return;try{const codes=await detector.detect(video);if(codes.length){$('scanCode').value=codes[0].rawValue;processScan(codes[0].rawValue);stopCamera();return}}catch(e){}scanLoop=requestAnimationFrame(tick)};
+  tick();$('scanFeedback').textContent='Kamera aktiv. Halte einen ausgedruckten QR-Code vor die rückseitige Kamera.';
+ }catch(e){$('scanFeedback').textContent='Kamera konnte nicht gestartet werden. Bitte Berechtigung prüfen oder Artikel-ID manuell eingeben.'}
+}
+function stopCamera(){if(scanLoop)cancelAnimationFrame(scanLoop);scanLoop=null;if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}$('scanVideo').style.display='none'}
+function renderHome(){const total=items.length,cons=items.filter(x=>x.kind==='consumable');$('homeItems').textContent=total;$('homeCons').textContent=cons.length;$('homeAlerts').textContent=cons.filter(low).length;const host=$('homeWarehouses');host.innerHTML='';warehouses.slice(0,4).forEach(w=>host.append(warehouseCard(w)));if(warehouses.length>4)host.append(Object.assign(document.createElement('div'),{className:'muted',textContent:'+'+(warehouses.length-4)+' weitere Lager'}))}
+function warehouseCard(w){const count=items.filter(x=>x.warehouse===w.id).length,alerts=items.filter(x=>x.warehouse===w.id&&x.kind==='consumable'&&low(x)).length;const d=document.createElement('article');d.className='warehouse-card';d.innerHTML='<div class="symbol">▦</div><h3></h3><div class="muted"></div><div class="warehouse-foot"><span></span><span>Öffnen →</span></div>';d.querySelector('h3').textContent=w.name;d.querySelector('.muted').textContent=w.desc||'Lagerstandort';d.querySelector('.warehouse-foot span').textContent=count+' Artikel · '+alerts+' Warnungen';d.onclick=()=>{activeWarehouse=w.id;showPage('warehouse')};return d}
+function renderWarehouses(){const host=$('warehouseGrid');host.innerHTML='';warehouses.forEach(w=>host.append(warehouseCard(w)))}
+const sampleQrImages={"1": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPgAAAD4AQAAAADpqhamAAABSklEQVR4nO2YzY7EMAiDP1f7/q/sPQCZ7GVuha7SVqpm8CEmDuFH5utzfYdf/MX/Nf4DKH5alhF4Web5dfiPAQRCxvEJyzi/Fv9DdAwi70Plrkzz6/E/HuF9C1rWfxJuQncNrT+Bh/6luLDC/bJM82vxPwWX812WeX5349qCXRUCm22aXwcuJCQZtPK/0Dn5D4i8L5Gn3zoi/10QpY9FOu7YBz+H3924bWMhXLHvCIVn8LsRr/rPK/Mrjr4iAKb5dfhvGbluPyxQ9UDT/PpwAY76xyDbJ5z/i6gBXIrn7cdB+ofDquL3Mw54CL878VX/G1RN77oK5vl1+P+Z9jj/RETotPlPlP7eG4Bpfl35P9TPbmhtxTy/vvq/1I/azzEMHOfXiu89QLbGj+J3A77Pf9btV03QAfr/nf9k03vQ/GOf/0ys/+IvPon/ArM1dhV90etGAAAAAElFTkSuQmCC", "2": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPgAAAD4AQAAAADpqhamAAABQklEQVR4nO2YwY7EMAhDn1fz/7/sOUCyaKSdW6GrtFKlCB9iCAQTma/fz3f4wR/8X+MvQLG0LMsUyzy/Dv9Jn40xILOjMM2vxX+UMQBkVcs0vx7/41PUQOv+98KNhf/Gr96/H4/z38mPQS6WaX4t/q+Uzw4gb8s4vw7/PyWgi2Wa39W4vH4B5eAxOqD/p96xHGVQ5M85/U+wj19gixSC4/y6zp8dhVIIB+R/6h8BWBEAZGX5j/PrwIWxnSshy1bciHfgdyVe5r3d9CIKoQSn+fXgMfkJEMIOIXhC/mffc5Y8e/xJXTDNryf/cx2X3hoCjsj/+v5DpD+/qnCeXwtu246mH9rfIHTC/V/ff7YAynZwgv8Vj5OX7IxG8/63wL2qwMfoP1L97QEIaWXAPfhdh9f3H3m9/loyB+nfuf0f/MEn8TcYKYbp9eJxIgAAAABJRU5ErkJggg==", "3": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPgAAAD4AQAAAADpqhamAAABSElEQVR4nO2YQZbCMAxDv+Zx/yv/WdgpZQG7Jp0JLQ9KtIhcJ4rsyMfr5zP8xb/4n8YfQOpRYo6fGlnOb0b8CBAiWG+jR9bzmxI/AcFowBwj6/lNxU2E+A6/ev7FeIKI7/Cr51+B1/qvkG39e46s53c1jo5QPd0HtprfjPwf4UZO8j9l/jvg6RsTLP1Lv4k78JuApxb9kfeYOgdvwu9SvPJdK4AogZh98p9yP5ARfWnBXfhdiJfkmfK9jv+1AW7Ab9L67096G9yL35V4G960+alt4NMCr+Y3Jf9BMaKtBYQ99A8V+xt4dYP/3/+di72hgEMD78Bvhv8d3R6P6reN8Gb9nxaCrgHdYv+f+z9t/tv5ZQv/+zg9203AOv6SXfzPuBLAUQ26Uf5H/ycmbYdaFVfzmxJ/HwAx5zpgi/y/NHsXzP/Fv/hK/BejGJPkc7AS7wAAAABJRU5ErkJggg==", "4": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPgAAAD4AQAAAADpqhamAAABSElEQVR4nO2YS5KEMAxDn6a4/5U1C8eQWUzvYqcrUNVAW4vIyIk/Mh+vn8/wi7/4V+MXoHi1LGI7pKWfX4X/4bRwvjkt/fxqcEkAslCIPyyb8KvBZYzVtn47Hur7X3z1+g34BZAuWxbIj6WdX4n/c8hblh9LN7/VuKZoj9DXUfEv50/gORSMTsn/kfqj/DHxEcL9dn418S8P/QXx8NgG3fxW49gGD+HJp8fd3fxK9Ncf5eMwOCT+Q3+MjUN3xz98gv4XPM3OyAEoToAd+BXhSsmFsJ9mcBN+y3B5SncjDQBRCxyS//PkV9a+8U2OiP95/gN39++sDLr5ldR/Of9RtoAmO+FufjX9r+79LrDuWqCfXyUeW1+KUuC8+RdAJj+PDmA7fkvwKALj0BegzAGb8FuHz/Mfkfnf0piEdvOr6X/71n/xF+/EfwGP+JDboVEP5gAAAABJRU5ErkJggg==", "5": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPgAAAD4AQAAAADpqhamAAABQklEQVR4nO2YsZLDIAxE32by/7+8KSSBL0U6kG+wCwazBSuQtBIyP7/Xb/jBH/xf429AMTXCgPBYaee3w34MoDiHsD5X+vltsZ+yGIHly0o3vz32j8/UAWza/054mq2u/TvwuP+6cAunE2zavxt/w7hxWRayPH2gm99q/Brrqqx/WPzHZddoI4Gku/BbjYe7GzRLH13wbn4rcexId8YxpX7Bdje/PfWfmLLvGHxY/aOR9TQDop/fJv2r1B/1X+XCA/qfF4CNkMDKi88guAm/5biwbIXhCn/wEf1f4h7Cl9nwFP37U/+l7RiUryHd/Hbkv3rtsSyD4lTkE/w/LK1Zip+nX3Tz26P/2fPIEQGjH+zntxW3pvCpYf9uXEghBa4ngFvxW4ZX5+OM/iEDN+G3Dv9+/2H2v0fo31X/O/Z/8AfvxD99sXfwRVRGpwAAAABJRU5ErkJggg=="};
+function renderQrLabels(){
+ const host=$('qrLabelGrid');host.innerHTML='';
+ const sample=[{id:1,name:'Stichsäge'},{id:2,name:'Akkuschrauber'},{id:3,name:'Winkelschleifer'},{id:4,name:'Akku-Bohrhammer'},{id:5,name:'Ratsche 1/2 Zoll'}];
+ sample.forEach(a=>{
+  const card=document.createElement('div');card.className='qr-label';
+  const img=document.createElement('img');img.src=sampleQrImages[a.id];img.alt='QR-Code SS-'+a.id;
+  const title=document.createElement('b');title.textContent=a.name;
+  const code=document.createElement('strong');code.textContent='SS-'+a.id;
+  const note=document.createElement('small');note.textContent='STOCKING STATION';
+  card.append(img,title,code,note);host.append(card);
+ });
+}
+function renderWarehouse(){
+ const w=warehouses.find(x=>x.id===activeWarehouse)||warehouses[0];if(!w)return;
+ $('warehouseTitle').textContent=w.name;
+ const list=items.filter(x=>x.warehouse===w.id);
+ $('whItems').textContent=list.length;
+ $('whCons').textContent=list.filter(x=>x.kind==='consumable').length;
+ $('whAlerts').textContent=list.filter(x=>(x.kind==='consumable'&&low(x))||(x.kind!=='consumable'&&['missing','defective','taken'].includes(x.status))).length;
+ $('warehouseSummary').textContent=list.length+' Artikel an diesem Standort';
+ const q=($('warehouseSearch')?.value||'').trim().toLowerCase(),f=$('warehouseFilter')?.value||'',lf=$('warehouseLocationFilter')?.value||'';
+ const locationSelect=$('warehouseLocationFilter'),old=locationSelect.value;
+ const locations=[...new Set(list.map(x=>x.loc||'Standort offen'))].sort((a,b)=>a.localeCompare(b,'de'));
+ locationSelect.innerHTML='<option value="">Alle Lagerorte</option>'+locations.map(v=>'<option></option>').join('');
+ [...locationSelect.options].forEach((o,i)=>{if(i)o.textContent=locations[i-1],o.value=locations[i-1]});
+ locationSelect.value=locations.includes(old)?old:'';
+ const shown=list.filter(x=>(!q||[x.name,x.id,x.loc].join(' ').toLowerCase().includes(q))&&(!f||x.category===f)&&(!lf||x.loc===lf)).sort((a,b)=>a.name.localeCompare(b.name,'de'));
+ renderCompactWarehouseItems(shown);
+}
+function renderCompactWarehouseItems(list){
+ const host=$('warehouseItems');host.innerHTML='';
+ if(!list.length){host.innerHTML='<div class="empty">Keine passenden Artikel gefunden.</div>';return}
+ list.forEach(x=>{
+  const c=categories.find(z=>z.id===x.category),d=document.createElement('button');
+  d.type='button';d.className='compact-item-row';d.onclick=()=>openWarehouseItem(x.id);
+  const thumb=document.createElement('span');thumb.className='compact-item-thumb';
+  if(x.image){const img=document.createElement('img');img.src=x.image;img.alt='';thumb.append(img)}else thumb.textContent=x.kind==='consumable'?'▤':'⚒';
+  const main=document.createElement('span');main.className='compact-item-main';
+  const name=document.createElement('b');name.textContent=x.name;
+  const meta=document.createElement('small');meta.textContent=(x.id||'')+' · '+(x.loc||'Standort offen');
+  const foot=document.createElement('small');foot.className='compact-item-foot';
+  if(x.kind==='consumable'){const st=state(x);foot.textContent=x.amount+' '+x.unit+' · '+(st==='ok'?'Bestand ausreichend':st==='low'?'Bald nachbestellen':'Nachbestellen');foot.classList.add(st==='ok'?'is-ok':st==='low'?'is-low':'is-alert')}
+  else{foot.textContent=(c?.name||'Artikel')+' · '+(x.qty||0)+' Stück';foot.classList.add(['missing','defective','taken'].includes(x.status)?'is-alert':'is-ok')}
+  main.append(name,meta,foot);
+  const arrow=document.createElement('span');arrow.className='compact-item-arrow';arrow.textContent='›';
+  d.append(thumb,main,arrow);host.append(d);
+ });
+}
+function openWarehouseItem(id){
+ const x=items.find(a=>String(a.id)===String(id));if(!x)return;
+ const box=$('warehouseItemDetail');box.style.display='block';box.innerHTML='';
+ const title=document.createElement('h2');title.textContent=x.name;
+ const meta=document.createElement('p');meta.className='muted';meta.textContent='Artikelnummer '+x.id+' · '+(x.loc||'Standort offen');
+ const quantity=document.createElement('p');quantity.className='detail-quantity';quantity.textContent=x.kind==='consumable'?'Bestand: '+x.amount+' '+x.unit:'Anzahl: '+x.qty+' Stück';
+ const status=document.createElement('p');status.className='muted';status.textContent=x.kind==='consumable'?(state(x)==='ok'?'Bestand ausreichend':state(x)==='low'?'Bald nachbestellen':'Mindestbestand erreicht'):({present:'Vorhanden',missing:'Nicht gefunden',defective:'Defekt',taken:'Entnommen',open:'Status offen'}[x.status]||'Status offen');
+ const actions=document.createElement('div');actions.className='actions';
+ const edit=document.createElement('button');edit.className='primary';edit.textContent='Details bearbeiten';edit.onclick=()=>{const card=document.createElement('div');card.className='item';editItem(card,x);box.append(card.querySelector('.inline-editor'))};
+ const close=document.createElement('button');close.textContent='Schließen';close.onclick=()=>{box.style.display='none'};
+ actions.append(edit,close);box.append(title,meta,quantity,status,actions);box.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+let inventoryChecked=new Set();
+let inventoryDetails={};
+let inventoryScope='warehouse';
+function startInventory(){inventoryScope='warehouse';inventoryChecked=new Set();inventoryDetails={};showPage('inventory')}
+function startOverallInventory(){inventoryScope='all';inventoryChecked=new Set();inventoryDetails={};showPage('inventory')}
+function inventoryList(){
+ return inventoryScope==='all'?[...items]:items.filter(x=>x.warehouse===activeWarehouse);
+}
+function renderInventory(){
+ const w=warehouses.find(x=>x.id===activeWarehouse);
+ const list=inventoryList();
+ $('inventoryTitle').textContent=inventoryScope==='all'?'Gesamtinventur · Alle Lager':'Inventur · '+(w?.name||'Lager');
+ $('inventoryProgress').textContent=inventoryChecked.size+' / '+list.length;
+ const host=$('inventoryList');host.innerHTML='';
+ if(!list.length){host.innerHTML='<div class="empty">Keine Artikel für diese Inventur vorhanden.</div>';return}
+ const ordered=[...list].sort((a,b)=>{
+  const wa=warehouses.findIndex(w=>w.id===a.warehouse),wb=warehouses.findIndex(w=>w.id===b.warehouse);
+  if(inventoryScope==='all'&&wa!==wb)return wa-wb;
+  return String(a.loc||'Standort nicht festgelegt').localeCompare(String(b.loc||'Standort nicht festgelegt'),'de');
+ });
+ let lastGroup='';
+ ordered.forEach(x=>{
+  const warehouse=warehouses.find(w=>w.id===x.warehouse);
+  const group=(inventoryScope==='all'?(warehouse?.name||'Unbekanntes Lager')+' · ':'')+(x.loc||'Standort nicht festgelegt');
+  if(group!==lastGroup){
+   const heading=document.createElement('div');heading.className='inventory-group';heading.textContent=group;host.append(heading);lastGroup=group;
+  }
+  const row=document.createElement('div');row.className='inventory-row inventory-card';
+  const head=document.createElement('div');head.className='inventory-main';
+  const cb=document.createElement('input');cb.type='checkbox';cb.checked=inventoryChecked.has(String(x.id));
+  cb.setAttribute('aria-label',x.name+' als geprüft markieren');
+  const txt=document.createElement('span');txt.className='inventory-label';
+  const title=document.createElement('b');title.textContent=x.name;
+  const small=document.createElement('small');
+  small.textContent=x.kind==='consumable'?'Sollbestand: '+x.amount+' '+x.unit:'Anzahl '+x.qty;
+  txt.append(title,small);
+  const edit=document.createElement('button');edit.className='inventory-edit';edit.type='button';edit.textContent='✎';edit.title='Zustand verfeinern';
+  head.append(cb,txt,edit);row.append(head);
+  const result=document.createElement('div');result.className='inventory-result';
+  result.textContent=inventoryDetails[x.id]?.label||(inventoryChecked.has(String(x.id))?'✓ Geprüft: vorhanden':'Noch nicht geprüft');
+  row.append(result);
+  const detail=document.createElement('div');detail.className='inventory-detail';detail.style.display=inventoryDetails[x.id]?.open?'grid':'none';
+  const current=inventoryDetails[x.id]||{condition:x.status==='defective'?'defective':'present',actualLoc:x.loc||'',note:''};
+  const saveBtn=document.createElement('button');saveBtn.type='button';saveBtn.className='primary';saveBtn.textContent='Übernehmen';
+  if(x.kind==='consumable'){
+   const qtyLabel=document.createElement('label');qtyLabel.textContent='Tatsächlich gezählter Bestand ('+(x.unit||'Stück')+')';
+   const qty=document.createElement('input');qty.type='number';qty.min='0';qty.step='any';qty.inputMode='decimal';qty.placeholder='Restbestand eingeben';qty.value=current.amount!==undefined?current.amount:x.amount;
+   const emptyWrap=document.createElement('label');emptyWrap.style.display='flex';emptyWrap.style.alignItems='center';emptyWrap.style.gap='9px';emptyWrap.style.fontSize='14px';emptyWrap.style.color='var(--text)';
+   const empty=document.createElement('input');empty.type='checkbox';empty.checked=current.empty===true;empty.style.width='18px';empty.style.height='18px';empty.style.accentColor='var(--orange)';
+   emptyWrap.append(empty,document.createTextNode('Leer (noch nicht nachbestellt)'));
+   empty.onchange=()=>{qty.disabled=empty.checked;if(empty.checked)qty.value='0'};
+   qty.disabled=empty.checked;
+   saveBtn.onclick=()=>{
+    const amount=empty.checked?0:Number(qty.value);
+    if(!empty.checked&&(qty.value===''||!Number.isFinite(amount)||amount<0)){alert('Bitte eine gültige Restmenge eingeben oder „Leer“ auswählen.');return}
+    inventoryDetails[x.id]={amount,empty:empty.checked,label:empty.checked?'! Leer · Nachbestellung erforderlich':'✓ Bestand geprüft · '+amount+' '+(x.unit||'Stück')};
+    inventoryChecked.add(String(x.id));renderInventory();
+   };
+   detail.append(qtyLabel,qty,emptyWrap,saveBtn);
+  }else{
+   const statusLabel=document.createElement('label');statusLabel.textContent='Was ist mit dem Artikel?';
+   const status=document.createElement('select');
+   [['present','Vorhanden'],['missing','Nicht gefunden'],['defective','Defekt'],['taken','Entnommen'],['loaned','Ausgeliehen'],['elsewhere','An anderem Lagerort gefunden']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;status.append(o)});
+   status.value=current.condition||'present';
+   const locLabel=document.createElement('label');locLabel.textContent='Tatsächlicher Lagerort (falls abweichend)';
+   const loc=document.createElement('input');loc.type='text';loc.placeholder='z. B. Servicefahrzeug 1';loc.value=current.actualLoc||'';
+   const noteLabel=document.createElement('label');noteLabel.textContent='Notiz (optional)';
+   const note=document.createElement('input');note.type='text';note.placeholder='z. B. Gehäuse beschädigt';note.value=current.note||'';
+   saveBtn.onclick=()=>{
+    const v=status.value;const labels={present:'✓ Vorhanden',missing:'! Nicht gefunden',defective:'⚠ Defekt',taken:'↗ Entnommen',loaned:'↗ Ausgeliehen',elsewhere:'⌖ An anderem Lagerort gefunden'};
+    inventoryDetails[x.id]={condition:v,actualLoc:loc.value.trim(),note:note.value.trim(),label:labels[v]+(loc.value.trim()?' · '+loc.value.trim():'')};
+    inventoryChecked.add(String(x.id));renderInventory();
+   };
+   detail.append(statusLabel,status,locLabel,loc,noteLabel,note,saveBtn);
+  }
+  row.append(detail);
+  cb.onchange=()=>{
+   if(cb.checked){inventoryChecked.add(String(x.id));if(!inventoryDetails[x.id])inventoryDetails[x.id]=x.kind==='consumable'?{amount:Number(x.amount)||0,empty:(Number(x.amount)||0)===0,label:(Number(x.amount)||0)===0?'! Leer · Nachbestellung erforderlich':'✓ Bestand geprüft · '+x.amount+' '+(x.unit||'Stück')}:{condition:'present',actualLoc:x.loc||'',note:'',label:'✓ Vorhanden'}}
+   else{inventoryChecked.delete(String(x.id));delete inventoryDetails[x.id]}
+   renderInventory();
+  };
+  edit.onclick=()=>{
+   const wasOpen=detail.style.display==='grid';
+   if(!inventoryDetails[x.id])inventoryDetails[x.id]={condition:'present',actualLoc:x.loc||'',note:''};
+   inventoryDetails[x.id].open=!wasOpen;renderInventory();
+  };
+  host.append(row);
+ });
+}
+let inventoryHistory=[];
+try{inventoryHistory=JSON.parse(localStorage.getItem('s57-inventory-history'))||[]}catch(e){inventoryHistory=[]}
+function renderInventoryReport(){
+ const total=items.length,latest=inventoryHistory[0];
+ $('reportChecked').textContent=latest?latest.checked:0;
+ $('reportOpen').textContent=latest?Math.max(0,latest.total-latest.checked):total;
+ $('reportTotal').textContent=latest?latest.total:total;
+ const host=$('reportWarehouses');host.innerHTML='';
+ warehouses.forEach(w=>{
+  const list=items.filter(x=>x.warehouse===w.id),rec=latest?.warehouses?.find(x=>x.id===w.id);
+  const checked=rec?rec.checked:0,open=Math.max(0,list.length-checked);
+  const card=document.createElement('div');card.className='report-row';
+  const title=document.createElement('b');title.textContent=w.name;
+  const meta=document.createElement('div');meta.className='muted';meta.textContent=checked+' geprüft · '+open+' offen · '+list.length+' Artikel';
+  const bar=document.createElement('div');bar.className='report-bar';const fill=document.createElement('span');fill.style.width=(list.length?Math.min(100,checked/list.length*100):0)+'%';bar.append(fill);
+  const btn=document.createElement('button');btn.textContent='Lager öffnen';btn.onclick=()=>{activeWarehouse=w.id;showPage('warehouse')};
+  card.append(title,meta,bar,btn);host.append(card);
+ });
+ const hist=$('reportHistory');hist.innerHTML='';
+ if(!inventoryHistory.length){hist.innerHTML='<div class="empty">Noch keine abgeschlossene Inventur vorhanden.</div>';return}
+ inventoryHistory.slice(0,10).forEach(h=>{const d=document.createElement('div');d.className='report-row';const t=document.createElement('b');t.textContent=h.scope==='all'?'Gesamtinventur':'Inventur · '+h.warehouseName;const m=document.createElement('div');m.className='muted';m.textContent=new Date(h.date).toLocaleString('de-DE')+' · '+h.checked+' von '+h.total+' geprüft';d.append(t,m);hist.append(d)});
+}
+function finishInventory(){
+ const list=inventoryList();const total=list.length;const checked=inventoryChecked.size;
+ const checkedIds=new Set([...inventoryChecked].map(String));
+ const report={date:new Date().toISOString(),scope:inventoryScope,total,checked,warehouseName:warehouses.find(w=>w.id===activeWarehouse)?.name||'',warehouses:warehouses.map(w=>{const wl=list.filter(x=>x.warehouse===w.id);return {id:w.id,name:w.name,total:wl.length,checked:wl.filter(x=>checkedIds.has(String(x.id))).length}})};
+ inventoryHistory.unshift(report);inventoryHistory=inventoryHistory.slice(0,30);localStorage.setItem('s57-inventory-history',JSON.stringify(inventoryHistory));
+ Object.entries(inventoryDetails).filter(([id])=>inventoryChecked.has(String(id))).forEach(([id,d])=>{
+  const item=items.find(x=>String(x.id)===String(id));if(!item)return;
+  if(item.kind==='consumable'){
+   if(d.amount!==undefined)item.amount=d.empty?0:Number(d.amount);
+   item.stockStatus=item.amount<=0?'empty':'available';
+   return;
+  }
+  if(d.condition==='present'){item.status='present';if(d.actualLoc)item.loc=d.actualLoc}
+  else if(d.condition==='missing')item.status='missing';
+  else if(d.condition==='defective')item.status='defective';
+  else if(d.condition==='taken'){item.status='taken';item.loc=d.actualLoc||'Entnommen · Standort offen'}
+  else if(d.condition==='loaned'){item.status='loaned';item.loc=d.actualLoc||'Ausgeliehen · Zielort offen'}
+  else if(d.condition==='elsewhere'){item.status='present';if(d.actualLoc)item.loc=d.actualLoc}
+  if(d.note)item.inventoryNote=d.note;
+ });
+ save();
+ alert((inventoryScope==='all'?'Gesamtinventur':'Inventur')+' beendet: '+checked+' von '+total+' Artikeln geprüft. Nur bestätigte Einträge wurden aktualisiert. Nicht geprüfte Artikel bleiben unverändert.');
+ showPage(inventoryScope==='all'?'warehouses':'warehouse');
+}
+function low(x){return x.amount<=x.min}
+function state(x){return x.amount<=x.min?'critical':x.amount<=x.min*1.25?'low':'ok'}
+function renderCategory(){const w=warehouses.find(x=>x.id===activeWarehouse),c=categories.find(x=>x.id===activeCategory);$('categoryCrumb').innerHTML='Lager / <b>'+w.name+'</b> / <b>'+c.name+'</b>';$('categoryTitle').textContent=c.name;$('categoryDesc').textContent=c.desc;const q=$('categorySearch').value.toLowerCase();const list=items.filter(x=>x.warehouse===activeWarehouse&&x.category===activeCategory&&x.name.toLowerCase().includes(q));renderItemsInto($('categoryItems'),list);if(!list.length)$('categoryItems').innerHTML='<div class="empty">In diesem Bereich sind noch keine Artikel. Lege den ersten Artikel an.</div>'}
+function renderAll(){const q=$('allSearch').value.toLowerCase(),wh=$('allWarehouse').value,kind=$('allType').value;const list=items.filter(x=>(!q||x.name.toLowerCase().includes(q))&&(!wh||x.warehouse===wh)&&(!kind||x.kind===kind));renderItemsInto($('allList'),list)}
+function renderItemsInto(host,list){host.innerHTML='';list.forEach(x=>{const w=warehouses.find(z=>z.id===x.warehouse),c=categories.find(z=>z.id===x.category);const d=document.createElement('div');if(x.kind==='consumable'){const st=state(x),pct=x.min>0?Math.min(100,x.amount/(x.min*2)*100):100;d.className='cons-row '+(st==='ok'?'':st);d.innerHTML='<div><div class="item-name"></div><div class="item-meta"></div><div class="meter"><span></span></div></div><div class="cons-qty"><strong></strong><span class="badge"></span><div class="actions"><button class="small qty">Menge ändern</button></div></div>';d.querySelector('.item-name').textContent=x.name;d.querySelector('.item-meta').textContent=w?.name+' · '+c?.name+' · '+(x.loc||'Standort offen')+' · Mindestbestand '+x.min+' '+x.unit;d.querySelector('.meter span').style.width=pct+'%';d.querySelector('strong').textContent=x.amount+' '+x.unit;const b=d.querySelector('.badge');b.className='badge '+(st==='ok'?'green':st==='low'?'yellow':'red');b.textContent=st==='ok'?'Bestand ausreichend':st==='low'?'Bald nachbestellen':'Mindestbestand erreicht';d.querySelector('.qty').onclick=()=>{const v=prompt('Neue ungefähre Menge in '+x.unit+':',x.amount);if(v!==null&&v.trim()!==''&&Number.isFinite(Number(v))&&Number(v)>=0){x.amount=Number(v);save()}}}else{d.className='item'+(x.status!=='open'?' state-'+x.status:'');d.innerHTML='<div><div class="item-name"></div><div class="item-meta"></div></div><div class="item-statuses"></div>';d.querySelector('.item-name').textContent=x.name;d.querySelector('.item-meta').textContent='Aktueller Lagerort: '+(x.loc||'Noch nicht zugeordnet')+' · '+(w?.name||'')+' · '+(c?.name||'')+' · Anzahl '+x.qty+' · Status: '+({present:'Vorhanden',missing:'Nicht gefunden',defective:'Defekt',taken:'Entnommen',open:'Status offen'}[x.status]||'');const st=d.querySelector('.item-statuses');[['present','✓ Vorhanden'],['missing','! Fehlt'],['defective','⚠ Defekt'],['loaned','↗ Ausgeliehen']].forEach(([s,t])=>{const b=document.createElement('button');b.textContent=t;b.dataset.status=s;if(x.status===s)b.classList.add('active');b.onclick=()=>{x.status=s;save()};st.append(b)})}const edit=document.createElement('button');edit.className='edit-toggle';edit.title='Bearbeiten';edit.textContent='✎';edit.onclick=()=>editItem(d,x);d.append(edit);host.append(d)})}
+function editItem(card,x){if(card.querySelector('.inline-editor')){card.querySelector('.inline-editor').remove();return}const p=document.createElement('div');p.className='inline-editor';function field(label,value,type='text'){const w=document.createElement('div'),l=document.createElement('label'),i=document.createElement('input');l.textContent=label;i.type=type;i.value=value??'';w.append(l,i);p.append(w);return i}const name=field('Bezeichnung',x.name),loc=field('Genauer Lagerort',x.loc);const w=document.createElement('div'),wl=document.createElement('label'),ws=document.createElement('select');wl.textContent='Lager';warehouses.forEach(a=>{const o=document.createElement('option');o.value=a.id;o.textContent=a.name;ws.append(o)});ws.value=x.warehouse;w.append(wl,ws);p.append(w);const cwrap=document.createElement('div'),cl=document.createElement('label'),cs=document.createElement('select');cl.textContent='Unterbereich';categories.filter(c=>x.kind==='consumable'?c.id==='consumables':c.id!=='consumables').forEach(a=>{const o=document.createElement('option');o.value=a.id;o.textContent=a.name;cs.append(o)});cs.value=x.category;cwrap.append(cl,cs);p.append(cwrap);let qty,amount,min,unit;if(x.kind==='consumable'){amount=field('Menge',x.amount,'number');min=field('Mindestbestand',x.min,'number');const uw=document.createElement('div'),ul=document.createElement('label');ul.textContent='Einheit';unit=document.createElement('select');['Stück','Meter','Liter'].forEach(v=>{const o=document.createElement('option');o.textContent=v;unit.append(o)});unit.value=x.unit;uw.append(ul,unit);p.append(uw)}else qty=field('Anzahl',x.qty,'number');const actions=document.createElement('div');actions.className='edit-actions';const save=document.createElement('button');save.className='primary';save.textContent='Speichern';save.onclick=()=>{if(!name.value.trim()){alert('Bitte Bezeichnung eingeben.');return}x.name=name.value.trim();x.loc=loc.value.trim();x.warehouse=ws.value;x.category=cs.value;if(x.kind==='consumable'){if(Number(amount.value)<0||Number(min.value)<0){alert('Mengen dürfen nicht negativ sein.');return}x.amount=Number(amount.value);x.min=Number(min.value);x.unit=unit.value}else x.qty=Math.max(0,Number(qty.value)||0);saveDataAndRefresh()};const cancel=document.createElement('button');cancel.textContent='Abbrechen';cancel.onclick=()=>card.querySelector('.inline-editor').remove();const del=document.createElement('button');del.className='delete';del.textContent='Artikel löschen';del.onclick=()=>{if(confirm('„'+x.name+'“ wirklich löschen?')){items=items.filter(a=>a.id!==x.id);save()}};actions.append(save,cancel,del);p.append(actions);card.append(p)}
+function saveDataAndRefresh(){save();if($('category').classList.contains('active'))renderCategory();if($('allItems').classList.contains('active'))renderAll()}
+function addWarehouse(){const name=prompt('Name des neuen Lagers:','Lager '+(warehouses.length+1));if(!name||!name.trim())return;warehouses.push({id:'w'+Date.now(),name:name.trim(),desc:'Weiterer Lagerstandort'});save()}
+function openNew(){previousPage=document.querySelector('.page.active')?.id||'home';fillWarehouseSelect();$('newName').value='';$('newLoc').value='';$('newType').value='tool';toggleNewType();$('newWarehouse').value=activeWarehouse;fillCategorySelect();$('newCategory').value=activeCategory==='consumables'?'tools':activeCategory;showPage('newItem')}
+function refresh(){renderHome();if($('warehouses').classList.contains('active'))renderWarehouses();if($('warehouse').classList.contains('active'))renderWarehouse();if($('category').classList.contains('active'))renderCategory();if($('allItems').classList.contains('active'))renderAll();const s=$('allWarehouse');if(s){const v=s.value;s.innerHTML='<option value="">Alle Lager</option>';warehouses.forEach(w=>{const o=document.createElement('option');o.value=w.id;o.textContent=w.name;s.append(o)});s.value=v}}
+$('saveNew').onclick=()=>{const name=$('newName').value.trim(),kind=$('newType').value,warehouse=$('newWarehouse').value,category=$('newCategory').value,loc=$('newLoc').value.trim();if(!name){alert('Bitte Bezeichnung eingeben.');return}if(kind==='consumable'){const amount=Number($('newAmount').value),min=Number($('newMin').value);if($('newAmount').value===''||$('newMin').value===''||amount<0||min<0){alert('Bitte gültige Menge und Mindestbestand eintragen.');return}items.push({id:Date.now(),name,kind,amount,unit:$('newUnit').value,min,warehouse,category:'consumables',loc})}else{items.push({id:Date.now(),name,kind,qty:Math.max(0,Number($('newQty').value)||1),status:'open',warehouse,category,loc})}activeWarehouse=warehouse;activeCategory=category;save();showPage('category')};
+function globalSearch(){const q=$('globalSearch').value.toLowerCase(),host=$('searchResults');host.innerHTML='';if(!q){host.innerHTML='<div class="muted">Suchergebnisse erscheinen hier.</div>';return}const list=items.filter(x=>x.name.toLowerCase().includes(q)).slice(0,5);if(!list.length){host.innerHTML='<div class="muted">Keine Treffer.</div>';return}list.forEach(x=>{const d=document.createElement('div');d.className='item';d.innerHTML='<div><b></b><div class="item-meta"></div></div>';d.querySelector('b').textContent=x.name;d.querySelector('.item-meta').textContent=warehouses.find(w=>w.id===x.warehouse)?.name+' · '+categories.find(c=>c.id===x.category)?.name;d.onclick=()=>{activeWarehouse=x.warehouse;activeCategory=x.category;showPage('category')};host.append(d)})}
+function openAll(){showPage('allItems')}
+$('allSearch').value='';refresh();renderHome();renderPickSession();fillManualLocations();
+</script></body></html>
