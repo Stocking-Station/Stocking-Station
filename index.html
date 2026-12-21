@@ -277,6 +277,8 @@ function openScanMode(mode){
  switchPickMode(mode);
  document.getElementById('quickScanTitle').textContent=mode==='manual'?'Manuell erfassen':'Artikel scannen';
  panel.scrollIntoView({behavior:'smooth',block:'start'});
+ // Beim Antippen von „Scannen“ die Kamera direkt starten.
+ if(mode==='scan') setTimeout(()=>startCamera(),350);
 }
 function closeScanPanel(){
  stopCamera();
