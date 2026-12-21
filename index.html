@@ -216,7 +216,7 @@ input[type=text],input[type=number],select{width:100%;padding:11px 12px;backgrou
  <div class="field"><label>Genauer Lagerort (optional)</label><input id="newLoc" type="text" placeholder="z. B. Regal 2 · Fach B"></div><div class="actions"><button class="primary" id="saveNew">Artikel speichern</button><button onclick="showPage('warehouses')">Abbrechen</button></div>
  <div class="notice">Werkzeuge und Einzelartikel erhalten einen Zustand. Verbrauchsmaterial wird über Menge, Einheit und Mindestbestand verwaltet.</div></div>
 </section>
-<p class="foot">Stocking - Station 0.9 · Lokaler Prototyp. Daten bleiben in diesem Browser gespeichert. QR-Scanner, Benutzerverwaltung, Server-Synchronisierung und Backups sind noch nicht integriert.</p>
+<p class="foot">Stocking Station · Lokaler Prototyp. Daten bleiben in diesem Browser gespeichert. Benutzerverwaltung, Server-Synchronisierung und Backups sind noch nicht integriert.</p>
 <section id="qrLabels" class="page">
  <button class="ghost back" onclick="showPage('home')">← Startseite</button>
  <div class="top"><div><div class="eyebrow">Kennzeichnung</div><h1>Artikel-QR-Codes</h1><div class="muted">Jeder Code enthält die feste Artikel-ID. Etiketten ausdrucken und am Teil befestigen.</div></div></div>
@@ -226,6 +226,7 @@ input[type=text],input[type=number],select{width:100%;padding:11px 12px;backgrou
  <div class="notice">Die fünf QR-Bilder sind im Prototyp hinterlegt. Automatische QR-Erzeugung für neu angelegte Artikel wird später ergänzt.</div>
 </section>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" defer></script>
 <script>
 const categories=[{id:'tools',name:'Werkzeuge',icon:'🔧',desc:'Werkzeuge und Geräte mit Zustandsanzeige',type:'tool'},{id:'consumables',name:'Verbrauchsmaterial',icon:'📦',desc:'Mengen, Einheiten und Mindestbestände',type:'consumable'},{id:'spares',name:'Ersatzteile',icon:'⚙️',desc:'Ersatz- und Austauschteile',type:'tool'},{id:'other',name:'Sonstiges',icon:'🧰',desc:'Weitere Artikel und Ausstattung',type:'tool'}];
 let warehouses=[{id:'w1',name:'Lager 1',desc:'Hauptlager'},{id:'w2',name:'Lager 2',desc:'Werkstatt'},{id:'w3',name:'Lager 3',desc:'Materiallager'},{id:'w4',name:'Lager 4',desc:'Außenlager'}];
@@ -428,17 +429,52 @@ function cancelPickSession(){
  setScanFeedback('Vorgang abgebrochen. '+count+' erfasste Artikel wurden nicht verändert.','var(--yellow)');
 }
 async function startCamera(){
- if(!navigator.mediaDevices?.getUserMedia){$('scanFeedback').textContent='Kamera nicht verfügbar. Öffne die App über HTTPS oder localhost und erlaube den Kamerazugriff. Alternativ Artikel-ID manuell eingeben.';return}
- if(!('BarcodeDetector' in window)){ $('scanFeedback').textContent='Dieser Browser unterstützt den eingebauten QR-Scanner nicht. Bitte aktuellen Chrome verwenden oder Artikel-ID manuell eingeben.';return}
+ const feedback=$('scanFeedback');
+ if(!window.isSecureContext){setScanFeedback('Die Kamera funktioniert nur über HTTPS. Öffne die veröffentlichte GitHub-Pages-Adresse.','var(--red)');return}
+ if(!navigator.mediaDevices?.getUserMedia){setScanFeedback('Dieser Browser stellt keinen Kamerazugriff bereit. Bitte die Seite in Chrome öffnen und die Kamera erlauben.','var(--red)');return}
+ const nativeQR='BarcodeDetector' in window;
+ const libraryQR=typeof window.jsQR==='function';
+ if(!nativeQR&&!libraryQR){setScanFeedback('Die QR-Erkennung konnte nicht geladen werden. Bitte Internetverbindung prüfen und die Seite neu laden.','var(--red)');return}
  try{
-  const detector=new BarcodeDetector({formats:['qr_code']});
-  cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  stopCamera();
+  let detector=null;
+  if(nativeQR){
+   try{detector=new BarcodeDetector({formats:['qr_code']})}catch(e){detector=null}
+  }
+  cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
   const video=$('scanVideo');video.srcObject=cameraStream;video.style.display='block';await video.play();
-  const tick=async()=>{if(!cameraStream)return;try{const codes=await detector.detect(video);if(codes.length){$('scanCode').value=codes[0].rawValue;processScan(codes[0].rawValue);stopCamera();return}}catch(e){}scanLoop=requestAnimationFrame(tick)};
-  tick();$('scanFeedback').textContent='Kamera aktiv. Halte einen ausgedruckten QR-Code vor die rückseitige Kamera.';
- }catch(e){$('scanFeedback').textContent='Kamera konnte nicht gestartet werden. Bitte Berechtigung prüfen oder Artikel-ID manuell eingeben.'}
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+  let busy=false;
+  const tick=async()=>{
+   if(!cameraStream)return;
+   if(!busy&&video.readyState>=2){
+    busy=true;
+    try{
+     let value='';
+     if(detector){const codes=await detector.detect(video);if(codes.length)value=codes[0].rawValue}
+     if(!value&&typeof window.jsQR==='function'){
+      const scale=Math.min(1,800/video.videoWidth);
+      canvas.width=Math.max(1,Math.round(video.videoWidth*scale));canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
+      ctx.drawImage(video,0,0,canvas.width,canvas.height);
+      const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
+      const result=window.jsQR(pixels.data,pixels.width,pixels.height,{inversionAttempts:'attemptBoth'});
+      if(result)value=result.data;
+     }
+     if(value){$('scanCode').value=value;processScan(value);stopCamera();return}
+    }catch(e){}
+    finally{busy=false}
+   }
+   scanLoop=requestAnimationFrame(tick);
+  };
+  setScanFeedback('Kamera aktiv. Halte den QR-Code ruhig vor die Kamera.','var(--green)');
+  tick();
+ }catch(e){
+  stopCamera();
+  const msg=e&&e.name==='NotAllowedError'?'Der Kamerazugriff wurde blockiert. Bitte in Chrome die Kamera-Berechtigung für diese Website erlauben.':e&&e.name==='NotFoundError'?'Es wurde keine Kamera gefunden.':'Die Kamera konnte nicht gestartet werden. Bitte Berechtigung prüfen und Seite über HTTPS öffnen.';
+  setScanFeedback(msg,'var(--red)');
+ }
 }
-function stopCamera(){if(scanLoop)cancelAnimationFrame(scanLoop);scanLoop=null;if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}$('scanVideo').style.display='none'}
+function stopCamera(){if(scanLoop)cancelAnimationFrame(scanLoop);scanLoop=null;if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}const video=$('scanVideo');if(video){video.pause();video.srcObject=null;video.style.display='none'}}
 function renderHome(){const total=items.length,cons=items.filter(x=>x.kind==='consumable');$('homeItems').textContent=total;$('homeCons').textContent=cons.length;$('homeAlerts').textContent=cons.filter(low).length;const host=$('homeWarehouses');host.innerHTML='';warehouses.slice(0,4).forEach(w=>host.append(warehouseCard(w)));if(warehouses.length>4)host.append(Object.assign(document.createElement('div'),{className:'muted',textContent:'+'+(warehouses.length-4)+' weitere Lager'}))}
 function warehouseCard(w){const count=items.filter(x=>x.warehouse===w.id).length,alerts=items.filter(x=>x.warehouse===w.id&&x.kind==='consumable'&&low(x)).length;const d=document.createElement('article');d.className='warehouse-card';d.innerHTML='<div class="symbol">▦</div><h3></h3><div class="muted"></div><div class="warehouse-foot"><span></span><span>Öffnen →</span></div>';d.querySelector('h3').textContent=w.name;d.querySelector('.muted').textContent=w.desc||'Lagerstandort';d.querySelector('.warehouse-foot span').textContent=count+' Artikel · '+alerts+' Warnungen';d.onclick=()=>{activeWarehouse=w.id;showPage('warehouse')};return d}
 function renderWarehouses(){const host=$('warehouseGrid');host.innerHTML='';warehouses.forEach(w=>host.append(warehouseCard(w)))}
