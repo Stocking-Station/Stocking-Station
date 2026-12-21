@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stocking - Station</title>
 <style>
-:root{--bg:#0e1214;--panel:#171e21;--panel2:#20292d;--line:#344147;--text:#f2f5f6;--muted:#9eabb1;--orange:#f39a38;--green:#62c58c;--yellow:#e7bb55;--red:#ed7777}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% -10%,#30271e 0,transparent 36%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+:root{--bg:#101113;--panel:#191a1c;--panel2:#242528;--line:#3a3b3e;--text:#f2f0e9;--muted:#aaa69b;--orange:#d9b879;--green:#62c58c;--yellow:#e7bb55;--red:#c94a43}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% -10%,#33251f 0,transparent 36%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px clamp(16px,4vw,48px);background:#121719ed;border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
 .brand{font-size:20px;font-weight:900;letter-spacing:.5px}.brand span{color:var(--orange)}.sub,.muted{color:var(--muted)}.sub{font-size:11px;letter-spacing:.8px}
 .wrap{max-width:1220px;margin:auto;padding:28px clamp(14px,3vw,38px) 60px}.page{display:none}.page.active{display:block}
@@ -78,7 +78,7 @@ input[type=text],input[type=number],select{width:100%;padding:11px 12px;backgrou
 .report-row button{justify-self:start}
 
 .app-header{padding:12px clamp(14px,4vw,42px);min-height:76px}
-.brand-lockup{display:flex;align-items:center;gap:12px;min-width:0}
+.brand-lockup{display:flex;align-items:center;gap:12px;min-width:0}.brand-logo{display:block;width:min(410px,62vw);height:auto;max-height:76px;object-fit:contain;object-position:left center}
 .brand-mark{width:44px;height:44px;flex:0 0 44px;color:#f1f3f4}
 .brand{font-size:clamp(18px,2.4vw,25px);font-weight:850;letter-spacing:1.15px;line-height:1.1;white-space:nowrap}
 .brand .brand-stock{color:#f4f5f6}.brand .brand-station{color:#df4148}
@@ -95,7 +95,7 @@ input[type=text],input[type=number],select{width:100%;padding:11px 12px;backgrou
 .home-action small{font-size:11px;color:var(--muted);line-height:1.25}
 .home-action.action-scan{border-color:#a76532;background:linear-gradient(145deg,#38291f,#202326)}
 .home-action.action-scan .home-icon{background:#f39a3830;color:#ffb35f}
-.quick-scan-panel{margin-top:16px;scroll-margin-top:90px}
+.quick-scan-panel{position:fixed;z-index:9999;inset:10px 10px 10px;overflow:auto;max-width:760px;margin:0 auto;padding-bottom:24px;box-shadow:0 18px 70px #000b;scrollbar-width:thin;margin-top:16px;scroll-margin-top:90px}
 .home-footer{display:flex;justify-content:space-between;margin-top:18px;padding:12px 2px;color:#77848a;font-size:9px;letter-spacing:1.5px}
 .legacy-home-data{display:none!important}
 .wrap{padding-top:17px;padding-bottom:24px}
@@ -132,12 +132,7 @@ input[type=text],input[type=number],select{width:100%;padding:11px 12px;backgrou
 </style></head><body>
 <header class="app-header">
  <div class="brand-lockup">
-  <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
-   <path d="M7 25 32 9l25 16v30H7Z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/>
-   <path d="M15 29h34M15 39h34M15 49h34M23 29v20m18-20v20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-   <path d="M26 9V4h12v5" fill="none" stroke="#df4148" stroke-width="3.5" stroke-linecap="round"/>
-  </svg>
-  <div><div class="brand"><span class="brand-stock">STOCKING</span><span class="brand-station"> STATION</span></div><div class="sub">SCHMIEDE 57 · LAGER & WERKSTATT</div></div>
+  <img class="brand-logo" src="stocking-station-logo.jpg" alt="Stocking Station · Lagerverwaltung">
  </div>
  <div class="header-tag">INVENTORY<br> & STORAGE</div>
 </header>
@@ -157,9 +152,28 @@ input[type=text],input[type=number],select{width:100%;padding:11px 12px;backgrou
  <div id="quickScanPanel" class="panel quick-scan-panel" style="display:none">
   <div class="top"><div><div class="eyebrow">Schnellerfassung</div><h2 id="quickScanTitle">Artikel scannen</h2></div><button class="ghost" onclick="closeScanPanel()">✕ Schließen</button></div>
   <div class="pick-tabs"><button id="tabScan" class="primary" onclick="switchPickMode('scan')">Scannen</button><button id="tabManual" class="ghost" onclick="switchPickMode('manual')">Manuell auswählen</button></div>
-  <div id="scanMode"><div class="field"><label>QR-Code scannen oder Artikel-ID eingeben</label><input id="scanCode" type="text" placeholder="z. B. SS-1" autocomplete="off"></div><div class="actions"><button class="primary" onclick="processScan()">Artikel erfassen</button><button onclick="startCamera()">Kamera starten</button><button class="ghost" onclick="stopCamera()">Kamera stoppen</button></div><video id="scanVideo" playsinline style="display:none;width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-top:12px;background:#050707"></video></div>
+  <div id="scanMode"><div class="field"><label id="scanPrompt">Artikel-QR-Code scannen oder Artikelnummer eingeben</label><input id="scanCode" type="text" placeholder="z. B. ART-001" autocomplete="off"></div><div class="actions"><button class="primary" onclick="processScan()">Code übernehmen</button><button onclick="startCamera()">Kamera starten</button><button class="ghost" onclick="stopCamera()">Kamera stoppen</button></div><video id="scanVideo" playsinline style="display:none;width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-top:12px;background:#050707"></video><div class="actions scan-workflow"><button class="primary" onclick="nextScanItem()">Nächstes Teil</button><button onclick="armLocationScan()">Lagerort scannen</button><button onclick="setPickAction('out')">Auslagern</button><button class="ghost" onclick="setPickAction('in')">Einlagern</button><button class="ghost" onclick="cancelPickSession()">Abbrechen</button></div><div id="scanWorkflowState" class="notice">Modus: Einlagern · Erst Artikel scannen, dann Lagerort scannen.</div>
+<div id="locationBrowsePanel" class="panel" style="display:none;margin-top:12px">
+ <div class="top"><div><div class="eyebrow">Lagerort gefunden</div><h3 id="locationBrowseTitle">Lagerort</h3></div><button class="primary" onclick="useScannedLocation()">Diesen Lagerort übernehmen</button><button class="ghost" onclick="cancelLocationBrowse()">Abbrechen</button></div>
+ <div class="actions">
+  <button class="primary" onclick="showLocationArticles('all')">Alle Artikel anzeigen</button>
+  <button onclick="showLocationArticles('recent')">Letzte Artikel anzeigen</button>
+ </div>
+ <div class="actions" style="margin-top:12px">
+  <button onclick="showCreateLocation()">＋ Neuen Lagerort anlegen</button>
+  <button class="delete" onclick="deleteScannedLocation()">Lagerort löschen</button>
+ </div>
+ <div id="createLocationBox" class="panel" style="display:none;margin-top:12px">
+  <h3>Neuen Lagerort anlegen</h3>
+  <div class="field"><label>Vollständiger Lagerort</label><input id="newLocationName" type="text" placeholder="z. B. Hauptlager › Regal B › Fach 03"></div>
+  <div class="actions"><button class="primary" onclick="createLocation()">Lagerort speichern</button><button class="ghost" onclick="hideCreateLocation()">Abbrechen</button></div>
+  <div id="newLocationQr" style="margin-top:12px"></div>
+ </div>
+ <div id="locationBrowseResults" class="manual-articles"><div class="empty">Wähle, welche Artikel du sehen möchtest.</div></div>
+ <div class="actions"><button class="ghost" onclick="cancelLocationBrowse()">Schließen / Abbrechen</button></div>
+</div></div>
   <div class="field"><label>Gemeinsamer Zielort für diesen Vorgang (optional)</label><input id="scanDestination" type="text" placeholder="z. B. Servicefahrzeug 1"></div>
-  <div id="manualMode" style="display:none"><div class="field"><label>1. Lagerort Schritt für Schritt auswählen</label><div id="locationLevels" class="location-levels"></div><div id="selectedLocation" class="selected-location">Bitte zuerst einen Lagerort auswählen.</div></div><div class="field"><label>2. Artikel im ausgewählten Lagerort suchen</label><input id="manualSearch" type="search" placeholder="z. B. Stichsäge, Bosch, SS-17" oninput="renderManualArticles()"></div><div class="manual-hint">Angezeigt werden die Artikel, die laut Bestand an diesem Lagerort sein sollten.</div><div id="manualArticles" class="manual-articles"></div><div class="actions"><button class="primary" onclick="addManualSelection()">Ausgewählte Artikel übernehmen</button></div></div>
+  <div id="manualMode" style="display:none"><div class="field"><label>1. Lagerort Schritt für Schritt auswählen</label><div id="locationLevels" class="location-levels"></div><div id="selectedLocation" class="selected-location">Bitte zuerst einen Lagerort auswählen.</div></div><div class="field"><label>2. Artikel im ausgewählten Lagerort suchen</label><input id="manualSearch" type="search" placeholder="z. B. Stichsäge, Bosch, ART-001" oninput="renderManualArticles()"></div><div class="manual-hint">Angezeigt werden die Artikel, die laut Bestand an diesem Lagerort sein sollten.</div><div id="manualArticles" class="manual-articles"></div><div class="actions"><button class="primary" onclick="addManualSelection()">Ausgewählte Artikel übernehmen</button></div></div>
   <div id="scanFeedback" class="notice">Scans werden zunächst nur gesammelt. Erst mit „Vorgang abschließen“ werden die Bewegungen gebucht.</div>
   <div class="session-head"><h3>Aktueller Entnahmevorgang <span id="sessionCount" class="badge">0 Artikel</span></h3><div id="sessionList" class="session-list"><div class="empty">Noch keine Artikel erfasst.</div></div><div class="actions"><button class="primary" onclick="finishPickSession()">Vorgang abschließen</button><button class="ghost" onclick="cancelPickSession()">Vorgang abbrechen</button></div></div>
  </div>
@@ -216,7 +230,7 @@ input[type=text],input[type=number],select{width:100%;padding:11px 12px;backgrou
  <div class="field"><label>Genauer Lagerort (optional)</label><input id="newLoc" type="text" placeholder="z. B. Regal 2 · Fach B"></div><div class="actions"><button class="primary" id="saveNew">Artikel speichern</button><button onclick="showPage('warehouses')">Abbrechen</button></div>
  <div class="notice">Werkzeuge und Einzelartikel erhalten einen Zustand. Verbrauchsmaterial wird über Menge, Einheit und Mindestbestand verwaltet.</div></div>
 </section>
-<p class="foot">Stocking Station · Scanner-Version 2.5 · Lokaler Prototyp. Daten bleiben in diesem Browser gespeichert. Benutzerverwaltung, Server-Synchronisierung und Backups sind noch nicht integriert.</p>
+<p class="foot">Stocking Station · Scanner-Version 2.8 · Lokaler Prototyp. Daten bleiben in diesem Browser gespeichert. Benutzerverwaltung, Server-Synchronisierung und Backups sind noch nicht integriert.</p>
 <section id="qrLabels" class="page">
  <button class="ghost back" onclick="showPage('home')">← Startseite</button>
  <div class="top"><div><div class="eyebrow">Kennzeichnung</div><h1>Artikel-QR-Codes</h1><div class="muted">Jeder Code enthält die feste Artikel-ID. Etiketten ausdrucken und am Teil befestigen.</div></div></div>
@@ -226,6 +240,7 @@ input[type=text],input[type=number],select{width:100%;padding:11px 12px;backgrou
  <div class="notice">Die fünf QR-Bilder sind im Prototyp hinterlegt. Automatische QR-Erzeugung für neu angelegte Artikel wird später ergänzt.</div>
 </section>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" defer></script>
 <script>
 const categories=[{id:'tools',name:'Werkzeuge',icon:'🔧',desc:'Werkzeuge und Geräte mit Zustandsanzeige',type:'tool'},{id:'consumables',name:'Verbrauchsmaterial',icon:'📦',desc:'Mengen, Einheiten und Mindestbestände',type:'consumable'},{id:'spares',name:'Ersatzteile',icon:'⚙️',desc:'Ersatz- und Austauschteile',type:'tool'},{id:'other',name:'Sonstiges',icon:'🧰',desc:'Weitere Artikel und Ausstattung',type:'tool'}];
@@ -268,21 +283,28 @@ $('newWarehouse').onchange=()=>{activeWarehouse=$('newWarehouse').value};
 
 let cameraStream=null,scanLoop=null;
 let pickSession=[];
+let scanPurpose='item';
+let pickAction='in';
+let scannedLocationCode='';
+let scannedLocationName='';
+const defaultLocationCodes={'ORT-001':'Hauptlager Schmiede 57 › Regal A › Fach 01','ORT-002':'Hauptlager Schmiede 57 › Regal A › Fach 02','ORT-003':'Hauptlager Schmiede 57 › Regal A › Kiste 01','ORT-004':'Hauptlager Schmiede 57 › Schrank B › Schublade 01','ORT-005':'Werkstatt › Schrank A › Schublade 02','ORT-006':'Servicefahrzeug 1 › Regal links › Kiste 01'};
+let testLocationCodes=JSON.parse(localStorage.getItem('s57-location-codes-v1')||'null')||{...defaultLocationCodes};
 let movementHistory=JSON.parse(localStorage.getItem('s57-movements-v10')||'[]');
-function normalizeScan(s){return String(s||'').trim().replace(/^https?:\/\/[^/]+\//,'').replace(/^stocking:/i,'').replace(/^SS-/i,'')}
+function normalizeScan(s){return String(s||'').trim().replace(/^https?:\/\/[^/]+\//,'').replace(/^stocking:/i,'').replace(/^ART-/i,'').replace(/^SS-/i,'')}
 let manualSelected=new Set();
 function openScanMode(mode){
  showPage('home');
  const panel=document.getElementById('quickScanPanel');panel.style.display='block';
  switchPickMode(mode);
+ scanPurpose='item';pickAction='in';$('locationBrowsePanel').style.display='none';$('scanPrompt').textContent='Artikel-QR-Code scannen oder Artikelnummer eingeben';$('scanWorkflowState').textContent='Modus: Einlagern · Erst Artikel scannen, dann Lagerort scannen.';
  document.getElementById('quickScanTitle').textContent=mode==='manual'?'Manuell erfassen':'Artikel scannen';
- panel.scrollIntoView({behavior:'smooth',block:'start'});
+ panel.scrollTop=0;document.body.style.overflow='hidden';
  // Beim Antippen von „Scannen“ die Kamera direkt starten.
  if(mode==='scan') setTimeout(()=>startCamera(),350);
 }
 function closeScanPanel(){
  stopCamera();
- document.getElementById('quickScanPanel').style.display='none';
+ document.getElementById('quickScanPanel').style.display='none';$('locationBrowsePanel').style.display='none';document.body.style.overflow='';
 }
 function switchPickMode(mode){
  $('scanMode').style.display=mode==='scan'?'block':'none';
@@ -354,7 +376,7 @@ function renderManualArticles(){
   const cb=document.createElement('input');cb.type='checkbox';cb.checked=manualSelected.has(String(item.id));
   cb.onchange=()=>{if(cb.checked)manualSelected.add(String(item.id));else manualSelected.delete(String(item.id))};
   const photo=document.createElement('img');photo.alt='Foto von '+item.name;photo.src=item.image||'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%23e5e7e5%22/%3E%3Cpath d=%22M22 66h56M30 58l10-25h20l10 25M42 33v-9h16v9%22 stroke=%22%236b7477%22 stroke-width=%225%22 fill=%22none%22 stroke-linecap=%22round%22/%3E%3C/svg%3E';photo.onerror=()=>{photo.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 rx=%2212%22 fill=%22%23e5e7e5%22/%3E%3Cpath d=%22M22 66h56M30 58l10-25h20l10 25M42 33v-9h16v9%22 stroke=%22%236b7477%22 stroke-width=%225%22 fill=%22none%22 stroke-linecap=%22round%22/%3E%3C/svg%3E'};
-  const info=document.createElement('span');info.className='manual-info';const b=document.createElement('b');b.textContent=item.name;const small=document.createElement('small');small.textContent='SS-'+item.id+' · '+(item.category||'Artikel')+' · '+(item.loc.split('·').pop()||'');
+  const info=document.createElement('span');info.className='manual-info';const b=document.createElement('b');b.textContent=item.name;const small=document.createElement('small');small.textContent='ART-'+String(item.id).padStart(3,'0')+' · '+(item.category||'Artikel')+' · '+(item.loc.split('·').pop()||'');
   const status=document.createElement('span');status.className='status';status.textContent=item.status==='taken'?'Entnommen':'Laut Bestand vorhanden';
   info.append(b,small);label.append(cb,photo,info,status);host.append(label);
  });
@@ -370,22 +392,127 @@ function addManualSelection(){
  setScanFeedback(added+' Artikel zur Entnahmeliste hinzugefügt.'+(skipped?' '+skipped+' waren bereits enthalten.':''),'var(--green)');
 }
 function processScan(value){
- const raw=value||$('scanCode').value;const key=normalizeScan(raw);
+ const raw=String(value||$('scanCode').value||'').trim();
+ if(!raw)return;
+ if(scanPurpose==='location'){
+  const code=raw.replace(/^ORT:/i,'').trim().toUpperCase();
+  const loc=testLocationCodes[code]||'';
+  if(!loc){setScanFeedback('Lagerort-Code nicht erkannt. Bitte einen gültigen ORT-QR-Code scannen.','var(--red)');return}
+  scannedLocationCode=code;scannedLocationName=loc;
+  $('scanCode').value='';
+  stopCamera();
+  // Einlagern: Wurde vorher mindestens ein Artikel gescannt, ordnet
+  // der jetzt gescannte Lagerort diese Artikel direkt zu und bucht den Vorgang.
+  if(pickAction==='in' && pickSession.length>0){
+   $('scanDestination').value=loc;
+   pickSession.forEach(entry=>entry.override=loc);
+   $('locationBrowsePanel').style.display='none';
+   finishPickSession();
+   scannedLocationCode='';scannedLocationName='';
+   $('scanWorkflowState').textContent='Artikel wurde dem Lagerort '+loc+' zugeordnet. Du kannst den nächsten Artikel scannen.';
+   setScanFeedback('Lagerort erkannt: '+loc+'. Artikel wurde zugeordnet und eingelagert.','var(--green)');
+   return;
+  }
+  // Wurde nur ein Lagerort gescannt, erscheint die Bestands-/Auswahlansicht.
+  $('locationBrowseTitle').textContent=loc;
+  $('locationBrowsePanel').style.display='block';
+  $('locationBrowseResults').innerHTML='<div class="empty">Wähle „Alle Artikel anzeigen“ oder „Letzte Artikel anzeigen“.</div>';
+  setScanFeedback('Lagerort erkannt: '+loc,'var(--green)');
+  $('scanWorkflowState').textContent='Lagerort geöffnet. Du kannst den Bestand ansehen oder den Lagerort als Ziel übernehmen.';
+  return;
+ }
+ const key=normalizeScan(raw).replace(/^0+(?=\d)/,'');
  const item=items.find(x=>String(x.id)===key||String(x.name).toLowerCase()===key.toLowerCase());
- if(!item){setScanFeedback('Kein passender Artikel gefunden. Prüfe den QR-Code oder die Artikel-ID.','var(--red)');return}
- if(item.kind==='consumable'){
-  setScanFeedback('Verbrauchsmaterial erkannt: '+item.name+'. Es wurde nicht zur Entnahmeliste hinzugefügt. Dafür braucht es eine separate Mengenbuchung.','var(--yellow)');
-  $('scanCode').value='';return;
- }
- if(pickSession.some(x=>String(x.itemId)===String(item.id))){
-  setScanFeedback(item.name+' ist bereits in diesem Vorgang enthalten. Doppelscan wurde ignoriert.','var(--yellow)');
-  $('scanCode').value='';return;
- }
- pickSession.push({itemId:item.id,override:''});
- renderPickSession();
- setScanFeedback('Zur Liste hinzugefügt: '+item.name+'. Noch nicht gebucht.','var(--green)');
- $('scanCode').value='';$('scanCode').focus();
+ if(!item){setScanFeedback('Kein passender Artikel gefunden. Für die Demo werden ART-001 bis ART-010 unterstützt.','var(--red)');return}
+ if(item.kind==='consumable'){setScanFeedback('Verbrauchsmaterial erkannt: '+item.name+'. Mengenbuchung ist hier noch nicht aktiviert.','var(--yellow)');$('scanCode').value='';return}
+ if(pickSession.some(x=>String(x.itemId)===String(item.id))){setScanFeedback(item.name+' ist bereits in diesem Vorgang enthalten. Doppelscan wurde ignoriert.','var(--yellow)');$('scanCode').value='';return}
+ pickSession.push({itemId:item.id,override:$('scanDestination').value.trim()});renderPickSession();
+ setScanFeedback('Artikel erkannt: '+item.name+'. Noch nicht gebucht.','var(--green)');$('scanCode').value='';
+ $('scanWorkflowState').textContent='Erfasst: '+pickSession.length+' Teil(e) · '+(pickAction==='out'?'Auslagern':'Einlagern')+' · Bei Bedarf Lagerort scannen.';
+ stopCamera();
 }
+
+function showCreateLocation(){
+ $('createLocationBox').style.display='block';$('newLocationName').value='';$('newLocationQr').innerHTML='';$('newLocationName').focus();
+}
+function hideCreateLocation(){ $('createLocationBox').style.display='none'; }
+function createLocation(){
+ const name=$('newLocationName').value.trim();
+ if(!name){setScanFeedback('Bitte zuerst eine Lagerort-Bezeichnung eingeben.','var(--yellow)');return}
+ if(Object.values(testLocationCodes).some(v=>v.toLowerCase()===name.toLowerCase())){setScanFeedback('Diesen Lagerort gibt es bereits.','var(--yellow)');return}
+ const nums=Object.keys(testLocationCodes).map(k=>Number((k.match(/(\d+)$/)||[])[1]||0));
+ const code='ORT-'+String(Math.max(0,...nums)+1).padStart(3,'0');
+ testLocationCodes[code]=name;localStorage.setItem('s57-location-codes-v1',JSON.stringify(testLocationCodes));
+ scannedLocationCode=code;scannedLocationName=name;$('locationBrowseTitle').textContent=name;
+ const qr=$('newLocationQr');qr.innerHTML='<div class="notice">Lagerort gespeichert: <b>'+code+'</b>. Der QR-Code enthält diese Kennung.</div><div id="locationQrImage" style="background:#fff;display:inline-block;padding:12px;border-radius:10px;margin-top:10px"></div><div class="muted" style="font-size:12px;margin-top:6px">QR-Code zum Ausdrucken oder Abfotografieren.</div>';
+ if(window.QRCode){new QRCode(document.getElementById('locationQrImage'),{text:code,width:180,height:180});}
+ else {qr.insertAdjacentHTML('beforeend','<div class="muted">QR-Code-Bibliothek nicht geladen. Bitte Internetverbindung prüfen.</div>')}
+ setScanFeedback('Neuer Lagerort '+code+' wurde angelegt.','var(--green)');
+}
+function deleteScannedLocation(){
+ if(!scannedLocationCode||!scannedLocationName)return;
+ const code=scannedLocationCode,name=scannedLocationName;
+ const assigned=items.filter(item=>(item.loc||'')===name);
+ if(assigned.length){
+  alert('Dieser Lagerort kann noch nicht gelöscht werden. '+assigned.length+' Artikel sind ihm zugeordnet. Bitte ordne diese Artikel zuerst einem anderen Lagerort zu.');return;
+ }
+ if(!confirm('ACHTUNG: Möchtest du den Lagerort wirklich löschen?\\n\\n'+name+' ('+code+')\\n\\nDieser Schritt kann nicht automatisch rückgängig gemacht werden.'))return;
+ delete testLocationCodes[code];localStorage.setItem('s57-location-codes-v1',JSON.stringify(testLocationCodes));
+ cancelLocationBrowse();setScanFeedback('Lagerort '+code+' wurde gelöscht.','var(--green)');
+}
+
+function showLocationArticles(mode){
+ const host=$('locationBrowseResults');if(!host)return;host.innerHTML='';
+ const loc=scannedLocationName;
+ let found=[];
+ if(mode==='recent'){
+  const recentIds=movementHistory
+   .filter(m=>m.to===loc||m.from===loc)
+   .sort((a,b)=>String(b.timestamp).localeCompare(String(a.timestamp)))
+   .map(m=>String(m.itemId));
+  const seen=new Set();
+  found=recentIds.map(id=>items.find(x=>String(x.id)===id)).filter(x=>x&&!seen.has(String(x.id))&&seen.add(String(x.id)));
+  if(!found.length) found=items.filter(x=>(x.loc||'')===loc).slice(-10).reverse();
+ }else{
+  found=items.filter(x=>(x.loc||'')===loc);
+ }
+ if(!found.length){
+  host.innerHTML='<div class="empty">Für diesen Lagerort sind noch keine Artikel hinterlegt. Du kannst ihn trotzdem als Zielort übernehmen.</div>';
+  return;
+ }
+ found.forEach(item=>{
+  const row=document.createElement('div');row.className='manual-card';
+  const info=document.createElement('span');info.className='manual-info';
+  const name=document.createElement('b');name.textContent=item.name;
+  const meta=document.createElement('small');meta.textContent='ART-'+String(item.id).padStart(3,'0')+' · '+(item.loc||'Lagerort offen');
+  info.append(name,meta);row.append(info);host.append(row);
+ });
+}
+function useScannedLocation(){
+ if(!scannedLocationName)return;
+ $('scanDestination').value=scannedLocationName;
+ pickSession.forEach(entry=>entry.override=scannedLocationName);
+ renderPickSession();
+ $('locationBrowsePanel').style.display='none';
+ scanPurpose='item';
+ $('scanPrompt').textContent='Artikel-QR-Code scannen oder Artikelnummer eingeben';
+ $('scanWorkflowState').textContent='Ziel-Lagerort gesetzt: '+scannedLocationName+' · Jetzt Artikel scannen oder Vorgang abschließen.';
+ setScanFeedback('Ziel-Lagerort übernommen: '+scannedLocationName,'var(--green)');
+}
+function cancelLocationBrowse(){
+ $('locationBrowsePanel').style.display='none';
+ $('locationBrowseResults').innerHTML='<div class="empty">Wähle, welche Artikel du sehen möchtest.</div>';
+ scannedLocationCode='';scannedLocationName='';
+ scanPurpose='item';
+ $('scanPrompt').textContent='Artikel-QR-Code scannen oder Artikelnummer eingeben';
+ $('scanWorkflowState').textContent='Lagerort-Ansicht geschlossen. Du kannst weiter scannen oder abbrechen.';
+ setScanFeedback('Lagerort-Ansicht geschlossen. Es wurde nichts verändert.','var(--yellow)');
+}
+
+function nextScanItem(){scanPurpose='item';$('scanPrompt').textContent='Artikel-QR-Code scannen oder Artikelnummer eingeben';$('scanCode').value='';$('scanWorkflowState').textContent='Nächstes Teil bereit. Kamera starten oder Artikelnummer eingeben.';startCamera()}
+function armLocationScan(){scanPurpose='location';$('scanPrompt').textContent='Jetzt Lagerort-QR-Code scannen (ORT-...)';$('scanCode').value='';$('scanWorkflowState').textContent='Lagerort-Modus aktiv. Jetzt den QR-Code am Lagerplatz scannen.';stopCamera();startCamera()}
+function setPickAction(action){pickAction=action;$('scanWorkflowState').textContent='Modus: '+(action==='out'?'Auslagern':'Einlagern')+'. '+pickSession.length+' Teil(e) in der Liste.';setScanFeedback(action==='out'?'Auslagern gewählt. Artikel werden beim Abschließen als entnommen gebucht.':'Einlagern gewählt. Scanne nach den Artikeln den Ziel-Lagerort.','var(--green)')}
+
 function setScanFeedback(message,color){
  $('scanFeedback').textContent=message;
  $('scanFeedback').style.borderColor=color||'var(--orange)';
@@ -399,7 +526,7 @@ function renderPickSession(){
   const row=document.createElement('div');row.className='session-row';
   const info=document.createElement('div');info.innerHTML='<b></b><small></small>';
   info.querySelector('b').textContent=item.name;
-  info.querySelector('small').textContent='ID: SS-'+item.id+' · Ausgangsort: '+(item.loc||'unbekannt');
+  info.querySelector('small').textContent='ID: ART-'+String(item.id).padStart(3,'0')+' · Ausgangsort: '+(item.loc||'unbekannt');
   const dest=document.createElement('input');dest.type='text';dest.placeholder='Einzelner Zielort (optional)';dest.value=entry.override;
   dest.setAttribute('aria-label','Zielort für '+item.name);
   dest.oninput=()=>{entry.override=dest.value};
@@ -416,9 +543,10 @@ function finishPickSession(){
   const item=items.find(x=>String(x.id)===String(entry.itemId));if(!item)return;
   const from=item.loc||'Standort unbekannt';
   const destination=(entry.override||'').trim()||common;
-  if(destination){item.loc=destination;item.status='present';item.movement='Umgebucht'}
-  else{item.loc='Entnommen · Standort offen';item.status='taken';item.movement='Entnommen'}
-  movementHistory.push({transaction,itemId:item.id,name:item.name,from,to:item.loc,action:destination?'Umgebucht':'Entnommen',timestamp});
+  if(pickAction==='out'){item.loc='Entnommen · Standort offen';item.status='taken';item.movement='Entnommen'}
+  else if(destination){item.loc=destination;item.status='present';item.movement='Eingelagert'}
+  else{item.loc='Lagerort offen';item.status='present';item.movement='Lagerort offen'}
+  movementHistory.push({transaction,itemId:item.id,name:item.name,from,to:item.loc,action:pickAction==='out'?'Ausgelagert':(destination?'Eingelagert':'Lagerort offen'),timestamp});
   booked++;
  });
  localStorage.setItem('s57-movements-v10',JSON.stringify(movementHistory));
