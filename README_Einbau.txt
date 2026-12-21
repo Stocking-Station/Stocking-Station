@@ -1,4 +1,4 @@
-Stocking Station – Scanner-Version 2.10
+Stocking Station – Scanner-Version 2.11
 
 Enthalten:
 - Neuer Stocking-Station-Schriftzug im seriöseren Sandgold/Rot-Stil auf dunklem Grund.
@@ -13,7 +13,9 @@ Hinweis:
 - Die ZIP wurde auf JavaScript-Syntax geprüft. Ein echter Kamera-/Handytest wurde hier nicht durchgeführt.
 
 
-Änderung Version 2.10: Nach dem Antippen von „Scannen“ wird das Kamerabild direkt unter der Überschrift und oberhalb der Auswahlflächen „Scannen“ und „Manuell auswählen“ angezeigt.
+Änderung Version 2.11: Nach dem Antippen von „Scannen“ wird das Kamerabild direkt unter der Überschrift und oberhalb der Auswahlflächen „Scannen“ und „Manuell auswählen“ angezeigt.
 
 
-Version 2.10: Das Kamerabild wird beim Öffnen des Scanmodus ausdrücklich oberhalb der Schaltflächen „Scannen“ und „Manuell auswählen“ eingesetzt.
+Version 2.11: Das Kamerabild wird beim Öffnen des Scanmodus ausdrücklich oberhalb der Schaltflächen „Scannen“ und „Manuell auswählen“ eingesetzt.
+
+Version 2.11: Die Kamera zeigt zunächst nur das Livebild. Die QR-Erkennung startet ausschließlich nach Betätigung der Schaltfläche „Scannen“ und stoppt nach einem erkannten Code. Für jeden weiteren Code ist ein erneuter Tastendruck erforderlich.
