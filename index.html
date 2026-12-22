@@ -634,7 +634,8 @@ async function startCamera(){
     busy=true;lastFrame=timestamp;
     try{
      let value='';
-     if(detector){try{const codes=await detector.detect(video);if(codes.length)value=codes[0].rawValue}catch(e){detector=null}}
+     if(detector){try{const codes=await detector.detect(video);if(codes&&codes.length)value=codes[0].rawValue}catch(e){detector=null}}
+     // Nutze jsQR auch dann als Rückfallebene, wenn BarcodeDetector keinen Treffer liefert.
      if(!value&&typeof window.jsQR==='function'){
       const scale=Math.min(1,720/video.videoWidth);
       canvas.width=Math.max(1,Math.round(video.videoWidth*scale));canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
@@ -665,12 +666,19 @@ async function startCamera(){
   setScanFeedback(msg,'var(--red)');
  }
 }
-function scanOnce(){
- if(!cameraStream){startCamera().then(()=>{if(cameraStream)scanOnce()});return}
+async function scanOnce(){
  if(scanRequested)return;
+ if(!cameraStream){
+  setScanFeedback('Scanner wird gestartet …','var(--orange)');
+  await startCamera();
+ }
+ if(!cameraStream){return}
+ const video=$('scanVideo');
+ if(video&&video.paused){try{await video.play()}catch(e){setScanFeedback('Kamerabild konnte nicht gestartet werden. Bitte Scanner neu starten.','var(--red)');return}}
  scanRequested=true;
  setScanFeedback('Suche QR-Code …','var(--orange)');
  if(typeof window.__stockingRunScan==='function')window.__stockingRunScan();
+ else setScanFeedback('Scanner ist noch nicht bereit. Bitte erneut auf „Scannen“ drücken.','var(--red)');
 }
 function stopCamera(){scanRequested=false;if(scanLoop)cancelAnimationFrame(scanLoop);scanLoop=null;if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}const video=$('scanVideo');if(video){video.pause();video.srcObject=null;video.style.display='none'}}
 function renderHome(){const total=items.length,cons=items.filter(x=>x.kind==='consumable');$('homeItems').textContent=total;$('homeCons').textContent=cons.length;$('homeAlerts').textContent=cons.filter(low).length;const host=$('homeWarehouses');host.innerHTML='';warehouses.slice(0,4).forEach(w=>host.append(warehouseCard(w)));if(warehouses.length>4)host.append(Object.assign(document.createElement('div'),{className:'muted',textContent:'+'+(warehouses.length-4)+' weitere Lager'}))}
