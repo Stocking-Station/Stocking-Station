@@ -245,7 +245,7 @@ input[type=text],input[type=number],select{width:100%;padding:11px 12px;backgrou
  <div class="field"><label>Genauer Lagerort (optional)</label><input id="newLoc" type="text" placeholder="z. B. Regal 2 · Fach B"></div><div class="actions"><button class="primary" id="saveNew">Artikel speichern</button><button onclick="showPage('warehouses')">Abbrechen</button></div>
  <div class="notice">Werkzeuge und Einzelartikel erhalten einen Zustand. Verbrauchsmaterial wird über Menge, Einheit und Mindestbestand verwaltet.</div></div>
 </section>
-<p class="foot">Stocking Station · Scanner-Version 2.14 · Lokaler Prototyp. Daten bleiben in diesem Browser gespeichert. Benutzerverwaltung, Server-Synchronisierung und Backups sind noch nicht integriert.</p>
+<p class="foot">Stocking Station · Scanner-Version 2.15 · Lokaler Prototyp. Daten bleiben in diesem Browser gespeichert. Benutzerverwaltung, Server-Synchronisierung und Backups sind noch nicht integriert.</p>
 <section id="qrLabels" class="page">
  <button class="ghost back" onclick="showPage('home')">← Startseite</button>
  <div class="top"><div><div class="eyebrow">Kennzeichnung</div><h1>Artikel-QR-Codes</h1><div class="muted">Jeder Code enthält die feste Artikel-ID. Etiketten ausdrucken und am Teil befestigen.</div></div></div>
@@ -610,10 +610,10 @@ async function startCamera(){
  stopCamera();
  let detector=null;
  if('BarcodeDetector' in window){try{detector=new BarcodeDetector({formats:['qr_code']})}catch(e){detector=null}}
- if(!detector&&typeof window.jsQR!=='function'){
-  setScanFeedback('QR-Erkennung wird geladen. Bitte kurz warten …','var(--orange)');
+ if(typeof window.jsQR!=='function'){
+  setScanFeedback('QR-Erkennung wird vorbereitet …','var(--orange)');
   const loaded=await loadJsQR();
-  if(!loaded){setScanFeedback('Die QR-Erkennung konnte nicht geladen werden. Prüfe die Internetverbindung und lade die Seite neu.','var(--red)');return}
+  if(!loaded&&!detector){setScanFeedback('Die QR-Erkennung konnte nicht geladen werden. Prüfe die Internetverbindung und lade die Seite neu.','var(--red)');return}
  }
  try{
   cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
@@ -634,7 +634,8 @@ async function startCamera(){
     busy=true;lastFrame=timestamp;
     try{
      let value='';
-     if(detector){try{const codes=await detector.detect(video);if(codes.length)value=codes[0].rawValue}catch(e){detector=null}}
+     if(detector){try{const codes=await detector.detect(video);if(codes&&codes.length)value=codes[0].rawValue}catch(e){detector=null}}
+     // Nutze jsQR auch dann als Rückfallebene, wenn BarcodeDetector keinen Treffer liefert.
      if(!value&&typeof window.jsQR==='function'){
       const scale=Math.min(1,720/video.videoWidth);
       canvas.width=Math.max(1,Math.round(video.videoWidth*scale));canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
@@ -665,12 +666,19 @@ async function startCamera(){
   setScanFeedback(msg,'var(--red)');
  }
 }
-function scanOnce(){
- if(!cameraStream){startCamera().then(()=>{if(cameraStream)scanOnce()});return}
+async function scanOnce(){
  if(scanRequested)return;
+ if(!cameraStream){
+  setScanFeedback('Scanner wird gestartet …','var(--orange)');
+  await startCamera();
+ }
+ if(!cameraStream){return}
+ const video=$('scanVideo');
+ if(video&&video.paused){try{await video.play()}catch(e){setScanFeedback('Kamerabild konnte nicht gestartet werden. Bitte Scanner neu starten.','var(--red)');return}}
  scanRequested=true;
  setScanFeedback('Suche QR-Code …','var(--orange)');
  if(typeof window.__stockingRunScan==='function')window.__stockingRunScan();
+ else setScanFeedback('Scanner ist noch nicht bereit. Bitte erneut auf „Scannen“ drücken.','var(--red)');
 }
 function stopCamera(){scanRequested=false;if(scanLoop)cancelAnimationFrame(scanLoop);scanLoop=null;if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}const video=$('scanVideo');if(video){video.pause();video.srcObject=null;video.style.display='none'}}
 function renderHome(){const total=items.length,cons=items.filter(x=>x.kind==='consumable');$('homeItems').textContent=total;$('homeCons').textContent=cons.length;$('homeAlerts').textContent=cons.filter(low).length;const host=$('homeWarehouses');host.innerHTML='';warehouses.slice(0,4).forEach(w=>host.append(warehouseCard(w)));if(warehouses.length>4)host.append(Object.assign(document.createElement('div'),{className:'muted',textContent:'+'+(warehouses.length-4)+' weitere Lager'}))}

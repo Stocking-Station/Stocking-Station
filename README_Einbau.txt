@@ -1,15 +1,9 @@
-STOCKING STATION – Version 2.14
+STOCKING STATION 2.15
 
-Einbau:
-1. ZIP-Datei entpacken.
-2. Den Ordner Stocking_Station_2_14 öffnen.
-3. index.html und stocking-station-logo.jpg gemeinsam hochladen und die bisherigen Dateien ersetzen.
+Diese Version basiert auf der Vorgangsauswahl und korrigiert die QR-Erkennung für Browser, in denen BarcodeDetector zwar vorhanden ist, aber keinen QR-Code zurückliefert.
 
-Enthaltene Änderungen:
-- Einheitliche Vorgangsauswahl für Scan und manuelle Erfassung: Einlagern, Auslagern, Freier Standort.
-- Schaltflächen gleich groß, mittig beschriftet und farbig umrandet (grün, rot, orange).
-- Bei „Freier Standort“ erscheint ein Eingabefeld für Angaben wie Garten, Boden oder Decke.
-- QR-Erkennung nur nach Betätigen von „Scannen“.
-- Zusätzliche QR-Erkennung über jsQR als Rückfallebene.
+Änderung: jsQR wird jetzt unabhängig von BarcodeDetector als Rückfallebene geladen. Damit kann die Erkennung auch dann über die Kamera-Bilddaten laufen, wenn die native Erkennung auf dem Smartphone keinen Treffer liefert.
 
-Hinweis: JavaScript-Syntax wurde geprüft. Ein realer Kameratest auf dem Mobilgerät wurde nicht durchgeführt.
+Einbau: Den Inhalt dieses Ordners in dein GitHub-Pages-Projekt hochladen und die vorhandene index.html ersetzen. Vorher am besten eine Sicherung der bisherigen Dateien speichern.
+
+Hinweis: Der JavaScript-Code wurde syntaktisch geprüft. Ein echter Kameratest auf deinem Smartphone ist von hier aus nicht möglich.
