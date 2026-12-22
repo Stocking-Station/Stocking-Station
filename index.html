@@ -179,11 +179,11 @@ input[type=text],input[type=number],select{width:100%;padding:11px 12px;backgrou
    <video id="scanVideo" playsinline style="display:none;width:100%;height:38vh;max-height:380px;min-height:210px;object-fit:cover;border-radius:12px;background:#050707"></video>
    <button id="closeScannerButton" type="button" aria-label="Scanner schließen" onclick="closeScannerPreview()">×</button>
   </div>
-  <div class="top"><div><div class="eyebrow">Schnellerfassung</div><h2 id="quickScanTitle">Artikel scannen</h2></div><button class="ghost" onclick="closeScanPanel()">✕ Schließen</button></div>
+  <div class="top"><div><div class="eyebrow">Schnellerfassung</div><h2 id="quickScanTitle">Artikel scannen</h2></div></div>
   <div class="pick-tabs"><button id="tabScan" class="primary" onclick="scanButtonAction()">Scannen</button><button id="tabManual" class="ghost" onclick="switchPickMode('manual')">Manuell eingeben</button></div>
   <div class="pick-action-choices" role="group" aria-label="Vorgang auswählen"><button id="actionIn" class="action-in active" onclick="setPickAction('in')">Einlagern</button><button id="actionOut" class="action-out" onclick="setPickAction('out')">Auslagern</button><button id="actionFree" class="action-free" onclick="setPickAction('free')">Freier Standort</button></div>
   <div id="freeLocationField" class="field free-location-field"><label for="freeLocationInput">Freien Standort eingeben</label><input id="freeLocationInput" type="text" placeholder="z. B. Garten, Boden, Decke"></div>
-  <div id="scanMode"><div class="field"><label id="scanPrompt">Artikel-QR-Code scannen oder Artikelnummer eingeben</label><input id="scanCode" type="text" placeholder="z. B. ART-001" autocomplete="off"></div><div class="actions"><button class="primary" onclick="processScan()">Code übernehmen</button></div><div class="actions scan-workflow"><button onclick="armLocationScan()">Lagerort scannen</button><button class="ghost" onclick="cancelPickSession()">Abbrechen</button></div><div id="scanWorkflowState" class="notice">Einlagern: Artikel scannen, danach Lagerort scannen.</div>
+  <div id="scanMode"><input id="scanCode" type="hidden"><div id="scanWorkflowState" class="notice">Artikel scannen. Zum Abschluss den Lagerort-Code scannen.</div>
 <div id="locationBrowsePanel" class="panel" style="display:none;margin-top:12px">
  <div class="top"><div><div class="eyebrow">Lagerort gefunden</div><h3 id="locationBrowseTitle">Lagerort</h3></div><button class="primary" onclick="useScannedLocation()">Diesen Lagerort übernehmen</button><button class="ghost" onclick="cancelLocationBrowse()">Abbrechen</button></div>
  <div class="actions">
@@ -204,9 +204,9 @@ input[type=text],input[type=number],select{width:100%;padding:11px 12px;backgrou
  <div class="actions"><button class="ghost" onclick="cancelLocationBrowse()">Schließen / Abbrechen</button></div>
 </div></div>
 
-  <div id="manualMode" style="display:none"><div class="field"><label for="manualSearch">Artikel suchen</label><input id="manualSearch" type="search" placeholder="Artikelname oder Artikelnummer, z. B. Stichsäge oder ART-001" oninput="renderManualArticles()"></div><div id="manualArticles" class="manual-articles"><div class="empty">Artikelname oder Artikelnummer eingeben.</div></div><div id="manualSearchFeedback" class="manual-hint"></div></div>
+  <div id="manualMode" style="display:none"><div class="field"><label for="manualSearch">Artikel suchen</label><input id="manualSearch" type="search" placeholder="Artikelname oder Artikelnummer, z. B. Stichsäge oder ART-001" oninput="renderManualArticles()"></div><div id="manualArticles" class="manual-articles"><div class="empty">Artikelname oder Artikelnummer eingeben.</div></div><div class="actions"><button class="primary" onclick="addManualSelection()">Auswahl übernehmen</button></div><div id="manualSearchFeedback" class="manual-hint"></div></div>
   <div id="scanFeedback" class="notice"></div>
-  <div class="session-head"><h3>Gesammelte Artikel <span id="sessionCount" class="badge">0 Artikel</span></h3><div id="sessionList" class="session-list"><div class="empty">Noch keine Artikel erfasst.</div></div><div class="actions"><button class="primary" onclick="armLocationScan()">Lagerort scannen</button><button class="ghost" onclick="cancelPickSession()">Vorgang abbrechen</button></div></div>
+  <div class="session-head"><h3>Gesammelte Artikel <span id="sessionCount" class="badge">0 Artikel</span></h3><div id="sessionList" class="session-list"><div class="empty">Noch keine Artikel erfasst.</div></div><button id="cancelPickButton" class="ghost" style="display:none" onclick="cancelPickSession()">Vorgang abbrechen</button></div>
  </div>
  <div class="home-footer"><span>STOCKING STATION</span><span>BY SCHMIEDE 57</span></div>
  <!-- Kompatible Dashboard-Zähler für die Bestandslogik -->
@@ -261,7 +261,7 @@ input[type=text],input[type=number],select{width:100%;padding:11px 12px;backgrou
  <div class="field"><label>Genauer Lagerort (optional)</label><input id="newLoc" type="text" placeholder="z. B. Regal 2 · Fach B"></div><div class="actions"><button class="primary" id="saveNew">Artikel speichern</button><button onclick="showPage('warehouses')">Abbrechen</button></div>
  <div class="notice">Werkzeuge und Einzelartikel erhalten einen Zustand. Verbrauchsmaterial wird über Menge, Einheit und Mindestbestand verwaltet.</div></div>
 </section>
-<p class="foot">Stocking Station · Scanner-Version 2.19 · Lokaler Prototyp. Daten bleiben in diesem Browser gespeichert. Benutzerverwaltung, Server-Synchronisierung und Backups sind noch nicht integriert.</p>
+<p class="foot">Stocking Station · Scanner-Version 2.20 · Lokaler Prototyp. Daten bleiben in diesem Browser gespeichert. Benutzerverwaltung, Server-Synchronisierung und Backups sind noch nicht integriert.</p>
 <section id="qrLabels" class="page">
  <button class="ghost back" onclick="showPage('home')">← Startseite</button>
  <div class="top"><div><div class="eyebrow">Kennzeichnung</div><h1>Artikel-QR-Codes</h1><div class="muted">Jeder Code enthält die feste Artikel-ID. Etiketten ausdrucken und am Teil befestigen.</div></div></div>
@@ -330,7 +330,7 @@ function openScanMode(mode){
  const tabs=panel.querySelector('.pick-tabs');
  if(preview&&tabs)panel.insertBefore(preview,tabs);
  switchPickMode(mode);
- scanPurpose='item';pickAction='in';updatePickActionUI();$('locationBrowsePanel').style.display='none';$('scanPrompt').textContent='Artikel-QR-Code scannen oder Artikelnummer eingeben';$('scanWorkflowState').textContent='Einlagern: Artikel scannen, danach Lagerort scannen.';
+ scanPurpose='item';pickAction='in';updatePickActionUI();$('locationBrowsePanel').style.display='none';$('scanPrompt').textContent='Artikel-QR-Code scannen oder Artikelnummer eingeben';$('scanWorkflowState').textContent='Artikel scannen. Zum Abschluss den Lagerort-Code scannen.';
  document.getElementById('quickScanTitle').textContent=mode==='manual'?'Manuell erfassen':'Artikel scannen';
  panel.scrollTop=0;document.body.style.overflow='hidden';
  // Beim Antippen von „Scannen“ die Kamera direkt starten.
@@ -434,7 +434,7 @@ function addManualSelection(){
 function processScan(value){
  const raw=String(value||$('scanCode').value||'').trim();
  if(!raw)return;
- if(scanPurpose==='location'){
+ if(/^(ORT[-:]|ORT-)/i.test(raw) || scanPurpose==='location'){
   const code=raw.replace(/^ORT:/i,'').trim().toUpperCase();
   const loc=testLocationCodes[code]||'';
   if(!loc){setScanFeedback('Lagerort-Code nicht erkannt. Bitte einen gültigen ORT-QR-Code scannen.','var(--red)');return}
@@ -451,7 +451,8 @@ function processScan(value){
    return;
   }
   $('locationBrowseTitle').textContent=loc;$('locationBrowsePanel').style.display='block';
-  $('locationBrowseResults').innerHTML='<div class="empty">Wähle „Alle Artikel anzeigen“ oder „Letzte Artikel anzeigen“.</div>';
+  $('locationBrowseResults').innerHTML='<div class="empty">Lagerort erkannt. Artikelübersicht auswählen.</div>';
+  showLocationArticles('all');
   setScanFeedback('Lagerort erkannt: '+loc,'var(--green)');
   $('scanWorkflowState').textContent='Lagerort geöffnet.';return;
  }
@@ -462,14 +463,14 @@ function processScan(value){
   renderPickSession();$('scanCode').value='';
   setScanFeedback('Artikel nicht im System gefunden. Rot markiert.','var(--red)');
   $('scanWorkflowState').textContent='Unbekannter Artikel in der Sammelliste. Bitte manuell suchen oder Artikel anlegen.';
-  stopCamera();return;
+  return;
  }
  const duplicate=pickSession.some(x=>String(x.itemId)===String(item.id)&&x.status==='ok');
  pickSession.push({itemId:item.id,override:pickAction==='free'?$('freeLocationInput').value.trim():'',status:duplicate?'duplicate':'ok'});
- renderPickSession();$('scanCode').value='';stopCamera();
+ renderPickSession();$('scanCode').value='';
  if(duplicate){setScanFeedback(item.name+' wurde doppelt gescannt. Orange markiert. Der Doppelscan wird nicht doppelt gebucht.','var(--orange)');}
  else{setScanFeedback('Artikel erkannt: '+item.name+'. Grün markiert.','var(--green)')}
- $('scanWorkflowState').textContent='Erfasst: '+pickSession.length+' Einträge · Lagerort scannen, wenn die Liste stimmt.';
+ $('scanWorkflowState').textContent='Erfasst: '+pickSession.length+' Artikel. Weitere Artikel oder Lagerort scannen.';
 }
 function showCreateLocation(){
  $('createLocationBox').style.display='block';$('newLocationName').value='';$('newLocationQr').innerHTML='';$('newLocationName').focus();
@@ -534,7 +535,7 @@ function useScannedLocation(){
  $('locationBrowsePanel').style.display='none';
  scanPurpose='item';
  $('scanPrompt').textContent='Artikel-QR-Code scannen oder Artikelnummer eingeben';
- $('scanWorkflowState').textContent='Ziel-Lagerort gesetzt: '+scannedLocationName+' · Jetzt Artikel scannen oder Lagerort scannen.';
+ $('scanWorkflowState').textContent='Lagerort übernommen: '+scannedLocationName+'.';
  setScanFeedback('Ziel-Lagerort übernommen: '+scannedLocationName,'var(--green)');
 }
 function cancelLocationBrowse(){
@@ -543,12 +544,11 @@ function cancelLocationBrowse(){
  scannedLocationCode='';scannedLocationName='';
  scanPurpose='item';
  $('scanPrompt').textContent='Artikel-QR-Code scannen oder Artikelnummer eingeben';
- $('scanWorkflowState').textContent='Lagerort-Ansicht geschlossen. Du kannst weiter scannen oder abbrechen.';
+ $('scanWorkflowState').textContent='Bereit für den nächsten Scan.';
  setScanFeedback('Lagerort-Ansicht geschlossen. Es wurde nichts verändert.','var(--yellow)');
 }
 
-function nextScanItem(){scanPurpose='item';$('scanPrompt').textContent='Artikel-QR-Code scannen oder Artikelnummer eingeben';$('scanCode').value='';$('scanWorkflowState').textContent='Nächstes Teil bereit. Scanner starten oder Artikelnummer eingeben.';startCamera()}
-function armLocationScan(){scanPurpose='location';$('scanPrompt').textContent='Jetzt Lagerort-QR-Code scannen (ORT-...)';$('scanCode').value='';$('scanWorkflowState').textContent='Lagerort-Modus aktiv. Jetzt den QR-Code am Lagerplatz scannen.';stopCamera();startCamera()}
+function nextScanItem(){scanPurpose='item';$('scanPrompt').textContent='Artikel-QR-Code scannen oder Artikelnummer eingeben';$('scanCode').value='';$('scanWorkflowState').textContent='Bereit für den nächsten Artikel oder den Lagerort.'}
 function updatePickActionUI(){
  ['in','out','free'].forEach(action=>{const el=$('action'+(action==='in'?'In':action==='out'?'Out':'Free'));if(el)el.classList.toggle('active',pickAction===action)});
  const free=$('freeLocationField');if(free)free.classList.toggle('visible',pickAction==='free');
@@ -556,7 +556,7 @@ function updatePickActionUI(){
 function setPickAction(action){
  pickAction=action;updatePickActionUI();
  const names={in:'Einlagern',out:'Auslagern',free:'Freier Standort'};
- $('scanWorkflowState').textContent=names[action]+': '+(action==='in'?'Artikel scannen, danach Lagerort scannen.':action==='out'?'Artikel scannen und Entnahme erfassen.':'Artikel scannen und freien Standort eintragen.')+' '+pickSession.length+' Teil(e) in der Liste.';
+ $('scanWorkflowState').textContent=names[action]+': '+(action==='in'?'Artikel sammeln und danach Lagerort scannen.':action==='out'?'Artikel scannen und Entnahme erfassen.':'Artikel scannen und freien Standort eintragen.')+' '+pickSession.length+' Artikel.';
  setScanFeedback(names[action]+' ausgewählt.','var(--green)');
 }
 
@@ -566,7 +566,8 @@ function setScanFeedback(message,color){
 }
 function renderPickSession(){
  const host=$('sessionList');host.innerHTML='';
- $('sessionCount').textContent=pickSession.length+' Einträge';
+ $('sessionCount').textContent=pickSession.length+' Artikel';
+ const cancelButton=$('cancelPickButton');if(cancelButton)cancelButton.style.display=pickSession.length?'inline-flex':'none';
  if(!pickSession.length){host.innerHTML='<div class="empty">Noch keine Artikel erfasst.</div>';return}
  pickSession.forEach((entry,index)=>{
   const item=entry.itemId==null?null:items.find(x=>String(x.id)===String(entry.itemId));
