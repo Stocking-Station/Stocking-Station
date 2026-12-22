@@ -1,12 +1,11 @@
-Stocking Station 2.17
+Stocking Station 2.19
 
-Aenderungen:
-- Die zusaetzlichen Schaltflaechen „Scanner starten“ und „Scanner stoppen“ wurden entfernt.
-- Das Kamerabild hat oben rechts ein rotes X zum Schliessen des Scanners.
-- Die Kamera wird beim Oeffnen des Scanbereichs wie bisher automatisch gestartet.
-- Die eigentliche QR-Erkennung wird weiterhin ueber „Scannen“ ausgelöst.
+Enthalten: index.html und stocking-station-logo.jpg.
 
 Einbau:
-Die drei Dateien in das GitHub-Pages-Projekt hochladen und die bisherige index.html sowie das Logo ersetzen. Danach die GitHub-Pages-Seite neu laden.
+1. ZIP entpacken.
+2. Beide Dateien in das GitHub-Projekt Stocking-Station hochladen und die vorhandene index.html sowie das Logo ersetzen.
+3. Änderungen veröffentlichen.
+4. Seite mit https://stocking-station.github.io/Stocking-Station/?v=219 neu laden.
 
-Hinweis: Der Code wurde auf JavaScript-Syntax geprueft. Eine echte Kamerapruefung auf einem Android-Geraet war hier nicht moeglich.
+Hinweis: Die Artikelsuche nutzt den lokal gespeicherten Artikelstamm dieses Browsers. Neue Artikel müssen weiterhin zuerst im Artikelstamm angelegt werden. Eine geräteübergreifende Offline-Synchronisierung ist nicht enthalten. QR-Kamera und Erkennung müssen auf dem Zielgerät getestet werden.
