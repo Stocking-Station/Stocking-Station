@@ -138,7 +138,10 @@ input[type=text],input[type=number],select{width:100%;padding:11px 12px;backgrou
 .pick-action-choices .action-free{border-color:#d99a28!important;color:#efb94f!important}
 .pick-action-choices button.active{background:#ffffff0b!important;box-shadow:inset 0 0 0 1px currentColor}
 .free-location-field{display:none;margin:10px 0}
-.free-location-field.visible{display:block}
+ .free-location-field.visible{display:block}
+#scanPreviewSlot{position:relative}
+#closeScannerButton{position:absolute;top:10px;right:10px;z-index:5;width:42px;height:42px;padding:0;border:2px solid #e45b55;border-radius:50%;background:#171d1e;color:#ff7770;font-size:26px;font-weight:800;line-height:1;display:none;align-items:center;justify-content:center;box-shadow:0 2px 12px #0009}
+#closeScannerButton.visible{display:flex}
 
 </style></head><body>
 <header class="app-header">
@@ -162,12 +165,13 @@ input[type=text],input[type=number],select{width:100%;padding:11px 12px;backgrou
  <div id="quickScanPanel" class="panel quick-scan-panel" style="display:none">
   <div id="scanPreviewSlot" style="width:100%;margin:0 0 16px">
    <video id="scanVideo" playsinline style="display:none;width:100%;height:38vh;max-height:380px;min-height:210px;object-fit:cover;border-radius:12px;background:#050707"></video>
+   <button id="closeScannerButton" type="button" aria-label="Scanner schließen" onclick="closeScannerPreview()">×</button>
   </div>
   <div class="top"><div><div class="eyebrow">Schnellerfassung</div><h2 id="quickScanTitle">Artikel scannen</h2></div><button class="ghost" onclick="closeScanPanel()">✕ Schließen</button></div>
   <div class="pick-tabs"><button id="tabScan" class="primary" onclick="switchPickMode('scan')">Scannen</button><button id="tabManual" class="ghost" onclick="switchPickMode('manual')">Manuell auswählen</button></div>
   <div class="pick-action-choices" role="group" aria-label="Vorgang auswählen"><button id="actionIn" class="action-in active" onclick="setPickAction('in')">Einlagern</button><button id="actionOut" class="action-out" onclick="setPickAction('out')">Auslagern</button><button id="actionFree" class="action-free" onclick="setPickAction('free')">Freier Standort</button></div>
   <div id="freeLocationField" class="field free-location-field"><label for="freeLocationInput">Freien Standort eingeben</label><input id="freeLocationInput" type="text" placeholder="z. B. Garten, Boden, Decke"></div>
-  <div id="scanMode"><div class="field"><label id="scanPrompt">Artikel-QR-Code scannen oder Artikelnummer eingeben</label><input id="scanCode" type="text" placeholder="z. B. ART-001" autocomplete="off"></div><div class="actions"><button class="primary" onclick="processScan()">Code übernehmen</button><button onclick="startCamera()">Scanner starten</button><button class="ghost" onclick="stopCamera()">Scanner stoppen</button></div><div class="actions scan-workflow"><button class="primary" onclick="scanOnce()">Scannen</button><button onclick="nextScanItem()">Nächstes Teil</button><button onclick="armLocationScan()">Lagerort scannen</button><button class="ghost" onclick="cancelPickSession()">Abbrechen</button></div><div id="scanWorkflowState" class="notice">Einlagern: Artikel scannen, danach Lagerort scannen.</div>
+  <div id="scanMode"><div class="field"><label id="scanPrompt">Artikel-QR-Code scannen oder Artikelnummer eingeben</label><input id="scanCode" type="text" placeholder="z. B. ART-001" autocomplete="off"></div><div class="actions"><button class="primary" onclick="processScan()">Code übernehmen</button></div><div class="actions scan-workflow"><button class="primary" onclick="scanOnce()">Scannen</button><button onclick="nextScanItem()">Nächstes Teil</button><button onclick="armLocationScan()">Lagerort scannen</button><button class="ghost" onclick="cancelPickSession()">Abbrechen</button></div><div id="scanWorkflowState" class="notice">Einlagern: Artikel scannen, danach Lagerort scannen.</div>
 <div id="locationBrowsePanel" class="panel" style="display:none;margin-top:12px">
  <div class="top"><div><div class="eyebrow">Lagerort gefunden</div><h3 id="locationBrowseTitle">Lagerort</h3></div><button class="primary" onclick="useScannedLocation()">Diesen Lagerort übernehmen</button><button class="ghost" onclick="cancelLocationBrowse()">Abbrechen</button></div>
  <div class="actions">
@@ -245,7 +249,7 @@ input[type=text],input[type=number],select{width:100%;padding:11px 12px;backgrou
  <div class="field"><label>Genauer Lagerort (optional)</label><input id="newLoc" type="text" placeholder="z. B. Regal 2 · Fach B"></div><div class="actions"><button class="primary" id="saveNew">Artikel speichern</button><button onclick="showPage('warehouses')">Abbrechen</button></div>
  <div class="notice">Werkzeuge und Einzelartikel erhalten einen Zustand. Verbrauchsmaterial wird über Menge, Einheit und Mindestbestand verwaltet.</div></div>
 </section>
-<p class="foot">Stocking Station · Scanner-Version 2.16 · Lokaler Prototyp. Daten bleiben in diesem Browser gespeichert. Benutzerverwaltung, Server-Synchronisierung und Backups sind noch nicht integriert.</p>
+<p class="foot">Stocking Station · Scanner-Version 2.17 · Lokaler Prototyp. Daten bleiben in diesem Browser gespeichert. Benutzerverwaltung, Server-Synchronisierung und Backups sind noch nicht integriert.</p>
 <section id="qrLabels" class="page">
  <button class="ghost back" onclick="showPage('home')">← Startseite</button>
  <div class="top"><div><div class="eyebrow">Kennzeichnung</div><h1>Artikel-QR-Codes</h1><div class="muted">Jeder Code enthält die feste Artikel-ID. Etiketten ausdrucken und am Teil befestigen.</div></div></div>
@@ -619,7 +623,7 @@ async function startCamera(){
   const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
   cameraStream=stream;
   const video=$('scanVideo');
-  video.srcObject=stream;video.style.display='block';video.setAttribute('playsinline','');
+  video.srcObject=stream;video.style.display='block';$('closeScannerButton').classList.add('visible');video.setAttribute('playsinline','');
   await video.play();
   scanCanvas=document.createElement('canvas');scanContext=scanCanvas.getContext('2d',{willReadFrequently:true});
   if(!scanContext)throw new Error('Das Kamerabild kann technisch nicht ausgewertet werden.');
@@ -661,17 +665,18 @@ async function scanOnce(){
  setScanFeedback('Scanner wird vorbereitet …','var(--orange)');
  const ready=await startCamera();
  if(!ready)return;
- if(!cameraStream){setScanFeedback('Kamera ist nicht aktiv. Bitte „Scanner starten“ erneut drücken.','var(--red)');return}
+ if(!cameraStream){setScanFeedback('Kamera ist nicht aktiv. Bitte den Scanbereich schließen und erneut öffnen.','var(--red)');return}
  scanRequested=true;scanLastFrame=0;
  setScanFeedback('Suche QR-Code … Bitte den Code ruhig ins Kamerabild halten.','var(--orange)');
  if(scanLoop)cancelAnimationFrame(scanLoop);
  scanLoop=requestAnimationFrame(scanFrame);
 }
+function closeScannerPreview(){stopCamera();setScanFeedback('Scanner geschlossen. Zum erneuten Scannen den Scanbereich erneut öffnen.','var(--yellow)')}
 function stopCamera(){
  scanRequested=false;
  if(scanLoop)cancelAnimationFrame(scanLoop);scanLoop=null;
  if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}
- const video=$('scanVideo');if(video){video.pause();video.srcObject=null;video.style.display='none'}
+ const video=$('scanVideo');if(video){video.pause();video.srcObject=null;video.style.display='none'}$('closeScannerButton')?.classList.remove('visible');
 }
 function renderHome(){const total=items.length,cons=items.filter(x=>x.kind==='consumable');$('homeItems').textContent=total;$('homeCons').textContent=cons.length;$('homeAlerts').textContent=cons.filter(low).length;const host=$('homeWarehouses');host.innerHTML='';warehouses.slice(0,4).forEach(w=>host.append(warehouseCard(w)));if(warehouses.length>4)host.append(Object.assign(document.createElement('div'),{className:'muted',textContent:'+'+(warehouses.length-4)+' weitere Lager'}))}
 function warehouseCard(w){const count=items.filter(x=>x.warehouse===w.id).length,alerts=items.filter(x=>x.warehouse===w.id&&x.kind==='consumable'&&low(x)).length;const d=document.createElement('article');d.className='warehouse-card';d.innerHTML='<div class="symbol">▦</div><h3></h3><div class="muted"></div><div class="warehouse-foot"><span></span><span>Öffnen →</span></div>';d.querySelector('h3').textContent=w.name;d.querySelector('.muted').textContent=w.desc||'Lagerstandort';d.querySelector('.warehouse-foot span').textContent=count+' Artikel · '+alerts+' Warnungen';d.onclick=()=>{activeWarehouse=w.id;showPage('warehouse')};return d}
