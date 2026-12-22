@@ -245,7 +245,7 @@ input[type=text],input[type=number],select{width:100%;padding:11px 12px;backgrou
  <div class="field"><label>Genauer Lagerort (optional)</label><input id="newLoc" type="text" placeholder="z. B. Regal 2 · Fach B"></div><div class="actions"><button class="primary" id="saveNew">Artikel speichern</button><button onclick="showPage('warehouses')">Abbrechen</button></div>
  <div class="notice">Werkzeuge und Einzelartikel erhalten einen Zustand. Verbrauchsmaterial wird über Menge, Einheit und Mindestbestand verwaltet.</div></div>
 </section>
-<p class="foot">Stocking Station · Scanner-Version 2.15 · Lokaler Prototyp. Daten bleiben in diesem Browser gespeichert. Benutzerverwaltung, Server-Synchronisierung und Backups sind noch nicht integriert.</p>
+<p class="foot">Stocking Station · Scanner-Version 2.16 · Lokaler Prototyp. Daten bleiben in diesem Browser gespeichert. Benutzerverwaltung, Server-Synchronisierung und Backups sind noch nicht integriert.</p>
 <section id="qrLabels" class="page">
  <button class="ghost back" onclick="showPage('home')">← Startseite</button>
  <div class="top"><div><div class="eyebrow">Kennzeichnung</div><h1>Artikel-QR-Codes</h1><div class="muted">Jeder Code enthält die feste Artikel-ID. Etiketten ausdrucken und am Teil befestigen.</div></div></div>
@@ -585,102 +585,94 @@ function cancelPickSession(){
  setScanFeedback('Vorgang abgebrochen. '+count+' erfasste Artikel wurden nicht verändert.','var(--yellow)');
 }
 let jsQrLoadPromise=null;
+let cameraStartPromise=null;
+let scanCanvas=null,scanContext=null;
+let scanLastFrame=0;
 function loadJsQR(){
  if(typeof window.jsQR==='function')return Promise.resolve(true);
  if(jsQrLoadPromise)return jsQrLoadPromise;
- const sources=['https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js','https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'];
- jsQrLoadPromise=(async()=>{
-  for(const src of sources){
-   const loaded=await new Promise(resolve=>{
-    const script=document.createElement('script');script.src=src;script.async=true;
-    script.onload=()=>resolve(typeof window.jsQR==='function');
-    script.onerror=()=>{script.remove();resolve(false)};
-    document.head.appendChild(script);
-    setTimeout(()=>resolve(typeof window.jsQR==='function'),10000);
-   });
-   if(loaded)return true;
-  }
-  return false;
- })().finally(()=>{if(typeof window.jsQR!=='function')jsQrLoadPromise=null});
+ jsQrLoadPromise=new Promise(resolve=>{
+  const sources=['https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js','https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'];
+  let index=0;
+  const next=()=>{
+   if(typeof window.jsQR==='function'){resolve(true);return}
+   if(index>=sources.length){resolve(false);return}
+   const script=document.createElement('script');script.src=sources[index++];script.async=true;
+   let settled=false;const finish=ok=>{if(settled)return;settled=true;if(!ok)script.remove();if(ok&&typeof window.jsQR==='function')resolve(true);else next()};
+   script.onload=()=>finish(typeof window.jsQR==='function');script.onerror=()=>finish(false);
+   document.head.appendChild(script);setTimeout(()=>finish(typeof window.jsQR==='function'),12000);
+  };
+  next();
+ }).finally(()=>{if(typeof window.jsQR!=='function')jsQrLoadPromise=null});
  return jsQrLoadPromise;
 }
 async function startCamera(){
- if(!window.isSecureContext){setScanFeedback('Die Kamera funktioniert nur über HTTPS. Öffne die veröffentlichte GitHub-Pages-Adresse.','var(--red)');return}
- if(!navigator.mediaDevices?.getUserMedia){setScanFeedback('Dieser Browser stellt keinen Kamerazugriff bereit. Bitte die Seite in Chrome öffnen und die Kamera erlauben.','var(--red)');return}
- stopCamera();
- let detector=null;
- if('BarcodeDetector' in window){try{detector=new BarcodeDetector({formats:['qr_code']})}catch(e){detector=null}}
- if(typeof window.jsQR!=='function'){
-  setScanFeedback('QR-Erkennung wird vorbereitet …','var(--orange)');
-  const loaded=await loadJsQR();
-  if(!loaded&&!detector){setScanFeedback('Die QR-Erkennung konnte nicht geladen werden. Prüfe die Internetverbindung und lade die Seite neu.','var(--red)');return}
- }
- try{
-  cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
-  const video=$('scanVideo');
-  const preview=document.getElementById('scanPreviewSlot');
-  const panel=document.getElementById('quickScanPanel');
-  const tabs=panel&&panel.querySelector('.pick-tabs');
-  if(preview&&tabs)panel.insertBefore(preview,tabs);
-  video.srcObject=cameraStream;
-  video.style.display='block';
-  video.style.order='-1';
-  await video.play();
-  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
-  let busy=false,lastFrame=0;
-  const tick=async(timestamp)=>{
-   if(!cameraStream||!scanRequested){scanLoop=null;return}
-   if(!busy&&video.readyState>=2&&video.videoWidth>0&&timestamp-lastFrame>=120){
-    busy=true;lastFrame=timestamp;
-    try{
-     let value='';
-     if(detector){try{const codes=await detector.detect(video);if(codes&&codes.length)value=codes[0].rawValue}catch(e){detector=null}}
-     // Nutze jsQR auch dann als Rückfallebene, wenn BarcodeDetector keinen Treffer liefert.
-     if(!value&&typeof window.jsQR==='function'){
-      const scale=Math.min(1,720/video.videoWidth);
-      canvas.width=Math.max(1,Math.round(video.videoWidth*scale));canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
-      ctx.drawImage(video,0,0,canvas.width,canvas.height);
-      const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
-      const result=window.jsQR(pixels.data,pixels.width,pixels.height,{inversionAttempts:'attemptBoth'});
-      if(result)value=result.data;
-     }
-     if(value){
-      scanRequested=false;
-      $('scanCode').value=value;
-      if(scanLoop)cancelAnimationFrame(scanLoop);
-      scanLoop=null;
-      processScan(value);
-      setScanFeedback('QR-Code erkannt. Für den nächsten Scan erneut „Scannen“ drücken.','var(--green)');
-      return;
-     }
-    }catch(e){}
-    finally{busy=false}
-   }
-   if(scanRequested)scanLoop=requestAnimationFrame(tick);else scanLoop=null;
-  };
-  window.__stockingRunScan=()=>{if(scanRequested&&!scanLoop)scanLoop=requestAnimationFrame(tick)};
-  setScanFeedback('Kamera bereit. Drücke „Scannen“, wenn du einen QR-Code erfassen möchtest.','var(--green)');
- }catch(e){
+ if(cameraStream && $('scanVideo')?.readyState>=2)return true;
+ if(cameraStartPromise)return cameraStartPromise;
+ cameraStartPromise=(async()=>{
+  if(!window.isSecureContext)throw new Error('Die Kamera benötigt eine HTTPS-Adresse.');
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error('Dieser Browser unterstützt keinen Kamerazugriff.');
+  setScanFeedback('Kamera wird gestartet …','var(--orange)');
+  const qrReady=await loadJsQR();
+  if(!qrReady)throw new Error('Die QR-Erkennungsbibliothek konnte nicht geladen werden. Bitte Internetverbindung prüfen.');
   stopCamera();
-  const msg=e&&e.name==='NotAllowedError'?'Der Kamerazugriff wurde blockiert. Bitte in Chrome die Kamera-Berechtigung für diese Website erlauben.':e&&e.name==='NotFoundError'?'Es wurde keine Kamera gefunden.':'Die Kamera konnte nicht gestartet werden. Bitte Berechtigung prüfen und Seite über HTTPS öffnen.';
-  setScanFeedback(msg,'var(--red)');
+  const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
+  cameraStream=stream;
+  const video=$('scanVideo');
+  video.srcObject=stream;video.style.display='block';video.setAttribute('playsinline','');
+  await video.play();
+  scanCanvas=document.createElement('canvas');scanContext=scanCanvas.getContext('2d',{willReadFrequently:true});
+  if(!scanContext)throw new Error('Das Kamerabild kann technisch nicht ausgewertet werden.');
+  setScanFeedback('Kamera bereit. QR-Code ins Bild halten und „Scannen“ drücken.','var(--green)');
+  return true;
+ })().catch(err=>{
+  stopCamera();
+  setScanFeedback(err?.message||'Scanner konnte nicht gestartet werden.','var(--red)');
+  return false;
+ }).finally(()=>{cameraStartPromise=null});
+ return cameraStartPromise;
+}
+async function scanFrame(){
+ if(!scanRequested||!cameraStream)return;
+ const video=$('scanVideo');
+ try{
+  if(video&&video.readyState>=2&&video.videoWidth>0){
+   const maxWidth=1000,scale=Math.min(1,maxWidth/video.videoWidth);
+   scanCanvas.width=Math.max(1,Math.round(video.videoWidth*scale));scanCanvas.height=Math.max(1,Math.round(video.videoHeight*scale));
+   scanContext.drawImage(video,0,0,scanCanvas.width,scanCanvas.height);
+   const pixels=scanContext.getImageData(0,0,scanCanvas.width,scanCanvas.height);
+   const result=window.jsQR(pixels.data,pixels.width,pixels.height,{inversionAttempts:'attemptBoth'});
+   if(result?.data){
+    scanRequested=false;scanLoop=null;$('scanCode').value=result.data;
+    processScan(result.data);
+    setScanFeedback('QR-Code erkannt: '+result.data,'var(--green)');
+    return;
+   }
+  }
+ }catch(err){
+  scanRequested=false;scanLoop=null;
+  setScanFeedback('Fehler bei der QR-Auswertung: '+(err?.message||String(err)),'var(--red)');
+  return;
  }
+ scanLoop=requestAnimationFrame(scanFrame);
 }
 async function scanOnce(){
  if(scanRequested)return;
- if(!cameraStream){
-  setScanFeedback('Scanner wird gestartet …','var(--orange)');
-  await startCamera();
- }
- if(!cameraStream){return}
- const video=$('scanVideo');
- if(video&&video.paused){try{await video.play()}catch(e){setScanFeedback('Kamerabild konnte nicht gestartet werden. Bitte Scanner neu starten.','var(--red)');return}}
- scanRequested=true;
- setScanFeedback('Suche QR-Code …','var(--orange)');
- if(typeof window.__stockingRunScan==='function')window.__stockingRunScan();
- else setScanFeedback('Scanner ist noch nicht bereit. Bitte erneut auf „Scannen“ drücken.','var(--red)');
+ setScanFeedback('Scanner wird vorbereitet …','var(--orange)');
+ const ready=await startCamera();
+ if(!ready)return;
+ if(!cameraStream){setScanFeedback('Kamera ist nicht aktiv. Bitte „Scanner starten“ erneut drücken.','var(--red)');return}
+ scanRequested=true;scanLastFrame=0;
+ setScanFeedback('Suche QR-Code … Bitte den Code ruhig ins Kamerabild halten.','var(--orange)');
+ if(scanLoop)cancelAnimationFrame(scanLoop);
+ scanLoop=requestAnimationFrame(scanFrame);
 }
-function stopCamera(){scanRequested=false;if(scanLoop)cancelAnimationFrame(scanLoop);scanLoop=null;if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}const video=$('scanVideo');if(video){video.pause();video.srcObject=null;video.style.display='none'}}
+function stopCamera(){
+ scanRequested=false;
+ if(scanLoop)cancelAnimationFrame(scanLoop);scanLoop=null;
+ if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null}
+ const video=$('scanVideo');if(video){video.pause();video.srcObject=null;video.style.display='none'}
+}
 function renderHome(){const total=items.length,cons=items.filter(x=>x.kind==='consumable');$('homeItems').textContent=total;$('homeCons').textContent=cons.length;$('homeAlerts').textContent=cons.filter(low).length;const host=$('homeWarehouses');host.innerHTML='';warehouses.slice(0,4).forEach(w=>host.append(warehouseCard(w)));if(warehouses.length>4)host.append(Object.assign(document.createElement('div'),{className:'muted',textContent:'+'+(warehouses.length-4)+' weitere Lager'}))}
 function warehouseCard(w){const count=items.filter(x=>x.warehouse===w.id).length,alerts=items.filter(x=>x.warehouse===w.id&&x.kind==='consumable'&&low(x)).length;const d=document.createElement('article');d.className='warehouse-card';d.innerHTML='<div class="symbol">▦</div><h3></h3><div class="muted"></div><div class="warehouse-foot"><span></span><span>Öffnen →</span></div>';d.querySelector('h3').textContent=w.name;d.querySelector('.muted').textContent=w.desc||'Lagerstandort';d.querySelector('.warehouse-foot span').textContent=count+' Artikel · '+alerts+' Warnungen';d.onclick=()=>{activeWarehouse=w.id;showPage('warehouse')};return d}
 function renderWarehouses(){const host=$('warehouseGrid');host.innerHTML='';warehouses.forEach(w=>host.append(warehouseCard(w)))}

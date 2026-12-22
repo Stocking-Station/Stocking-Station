@@ -1,9 +1,12 @@
-STOCKING STATION 2.15
+Stocking Station 2.16
 
-Diese Version basiert auf der Vorgangsauswahl und korrigiert die QR-Erkennung für Browser, in denen BarcodeDetector zwar vorhanden ist, aber keinen QR-Code zurückliefert.
+Einbau:
+1. ZIP-Datei entpacken.
+2. Die drei enthaltenen Dateien in das GitHub-Pages-Projekt hochladen.
+3. Die vorhandene index.html ersetzen und Änderungen veröffentlichen.
+4. Seite mit ?v=216 neu laden.
 
-Änderung: jsQR wird jetzt unabhängig von BarcodeDetector als Rückfallebene geladen. Damit kann die Erkennung auch dann über die Kamera-Bilddaten laufen, wenn die native Erkennung auf dem Smartphone keinen Treffer liefert.
+Scanneränderung:
+Die QR-Erkennung nutzt jetzt direkt jsQR. Die parallele Browser-BarcodeDetector-Erkennung wurde entfernt. Der Scan startet erst nach Betätigung von „Scannen“ und wertet danach fortlaufend Videobilder aus, bis ein QR-Code erkannt oder ein Fehler gemeldet wird.
 
-Einbau: Den Inhalt dieses Ordners in dein GitHub-Pages-Projekt hochladen und die vorhandene index.html ersetzen. Vorher am besten eine Sicherung der bisherigen Dateien speichern.
-
-Hinweis: Der JavaScript-Code wurde syntaktisch geprüft. Ein echter Kameratest auf deinem Smartphone ist von hier aus nicht möglich.
+Hinweis: JavaScript-Syntax wurde geprüft. Ein echter Kameratest auf dem Zielgerät war hier nicht möglich.
