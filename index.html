@@ -204,7 +204,12 @@ input[type=text],input[type=number],select{width:100%;padding:11px 12px;backgrou
  <div class="actions"><button class="ghost" onclick="cancelLocationBrowse()">Schließen / Abbrechen</button></div>
 </div></div>
 
-  <div id="manualMode" style="display:none"><div class="field"><label for="manualSearch">Artikel suchen</label><input id="manualSearch" type="search" placeholder="Artikelname oder Artikelnummer, z. B. Stichsäge oder ART-001" oninput="renderManualArticles()"></div><div id="manualArticles" class="manual-articles"><div class="empty">Artikelname oder Artikelnummer eingeben.</div></div><div class="actions"><button class="primary" onclick="addManualSelection()">Auswahl übernehmen</button></div><div id="manualSearchFeedback" class="manual-hint"></div></div>
+  <div id="manualMode" style="display:none">
+   <div class="field"><label for="manualSearch">Artikelnummer oder Bezeichnung</label><input id="manualSearch" type="search" placeholder="z. B. ART-014 oder Stichsäge" oninput="manualInventoryOpen=false;renderManualArticles()"></div>
+   <div class="actions"><button id="manualInventoryToggle" class="ghost" type="button" onclick="toggleManualInventory()">☷ Gesamtinventar öffnen</button></div>
+   <div id="manualArticles" class="manual-articles"><div class="empty">Artikelnummer oder Suchbegriff eingeben oder Gesamtinventar öffnen.</div></div>
+   <div class="actions"><button class="primary" onclick="addManualSelection()">Ausgewählte Artikel übernehmen</button></div><div id="manualSearchFeedback" class="manual-hint"></div>
+  </div>
   <div id="scanFeedback" class="notice"></div>
   <div class="session-head"><h3>Gesammelte Artikel <span id="sessionCount" class="badge">0 Artikel</span></h3><div id="sessionList" class="session-list"><div class="empty">Noch keine Artikel erfasst.</div></div><button id="cancelPickButton" class="ghost" style="display:none" onclick="cancelPickSession()">Vorgang abbrechen</button></div>
  </div>
@@ -261,7 +266,7 @@ input[type=text],input[type=number],select{width:100%;padding:11px 12px;backgrou
  <div class="field"><label>Genauer Lagerort (optional)</label><input id="newLoc" type="text" placeholder="z. B. Regal 2 · Fach B"></div><div class="actions"><button class="primary" id="saveNew">Artikel speichern</button><button onclick="showPage('warehouses')">Abbrechen</button></div>
  <div class="notice">Werkzeuge und Einzelartikel erhalten einen Zustand. Verbrauchsmaterial wird über Menge, Einheit und Mindestbestand verwaltet.</div></div>
 </section>
-<p class="foot">Stocking Station · Scanner-Version 2.20 · Lokaler Prototyp. Daten bleiben in diesem Browser gespeichert. Benutzerverwaltung, Server-Synchronisierung und Backups sind noch nicht integriert.</p>
+<p class="foot">Stocking Station · Scanner-Version 2.21 · Lokaler Prototyp. Daten bleiben in diesem Browser gespeichert. Benutzerverwaltung, Server-Synchronisierung und Backups sind noch nicht integriert.</p>
 <section id="qrLabels" class="page">
  <button class="ghost back" onclick="showPage('home')">← Startseite</button>
  <div class="top"><div><div class="eyebrow">Kennzeichnung</div><h1>Artikel-QR-Codes</h1><div class="muted">Jeder Code enthält die feste Artikel-ID. Etiketten ausdrucken und am Teil befestigen.</div></div></div>
@@ -289,6 +294,7 @@ const demo=[
 {id:10,name:'Bohrfutter 13 mm',kind:'tool',qty:2,status:'present',warehouse:'w2',category:'spares',loc:'Hauptlager › Ersatzteilregal',image:''}
 ];
 let items=[],activeWarehouse='w1',activeCategory='tools',previousPage='home';
+let manualInventoryOpen=false;
 try{
  warehouses=JSON.parse(localStorage.getItem('s57-wh-v07'))||warehouses;
  const saved=localStorage.getItem('s57-items-v07');
@@ -345,7 +351,7 @@ function switchPickMode(mode){
  $('manualMode').style.display=mode==='manual'?'block':'none';
  $('tabScan').className=mode==='scan'?'primary':'ghost';
  $('tabManual').className=mode==='manual'?'primary':'ghost';
- if(mode==='manual'){fillManualLocations();manualSelected.clear();renderManualArticles();$('manualSearch').value=''}
+ if(mode==='manual'){manualInventoryOpen=false;fillManualLocations();manualSelected.clear();$('manualSearch').value='';renderManualArticles()}
 }
 let selectedManualLocation='';
 function splitLocation(loc){
@@ -399,15 +405,22 @@ function updateSelectedLocation(paths){
  selectedManualLocation=match?manualPath.join(' › '):'';
  $('selectedLocation').textContent=selectedManualLocation||'Bitte den nächsten Lagerort-Schritt auswählen.';
 }
+function toggleManualInventory(){
+ manualInventoryOpen=!manualInventoryOpen;
+ $('manualInventoryToggle').textContent=manualInventoryOpen?'Gesamtinventar schließen':'☷ Gesamtinventar öffnen';
+ $('manualSearch').value='';
+ renderManualArticles();
+}
 function renderManualArticles(){
  const host=$('manualArticles');if(!host)return;host.innerHTML='';
  const q=String($('manualSearch')?.value||'').trim().toLowerCase();
+ if(!q&&!manualInventoryOpen){host.innerHTML='<div class="empty">Artikelnummer oder Suchbegriff eingeben oder Gesamtinventar öffnen.</div>';return}
  const found=items.filter(item=>{
-  if(!q)return true;
   const id='art-'+String(item.id).padStart(3,'0');
-  return item.name.toLowerCase().includes(q)||id.includes(q)||String(item.category||'').toLowerCase().includes(q);
- }).slice(0,30);
- if(!found.length){host.innerHTML='<div class="empty">Kein Artikel gefunden. Prüfe Artikelnummer oder Bezeichnung.</div>';return}
+  if(!q)return true;
+  return String(item.name||'').toLowerCase().includes(q)||id.includes(q)||String(item.category||'').toLowerCase().includes(q);
+ }).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'de',{sensitivity:'base'})).slice(0,manualInventoryOpen?items.length:30);
+ if(!found.length){host.innerHTML='<div class="empty">Kein Artikel gefunden. Prüfe Artikelnummer oder Bezeichnung oder lege den Artikel neu an.</div>';return}
  found.forEach(item=>{
   const label=document.createElement('label');label.className='manual-card';
   const cb=document.createElement('input');cb.type='checkbox';cb.checked=manualSelected.has(String(item.id));
@@ -419,6 +432,7 @@ function renderManualArticles(){
   label.append(cb,photo,info,status);host.append(label);
  });
 }
+
 function addManualSelection(){
  const chosen=[...manualSelected];let added=0,skipped=0;
  chosen.forEach(id=>{
