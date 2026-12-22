@@ -1,21 +1,15 @@
-Stocking Station 2.21
+Stocking Station 2.23
 
-Enthalten:
-- index.html
-- stocking-station-logo.jpg
+Inhalt: index.html und stocking-station-logo.jpg.
+Lade beide Dateien in dein GitHub-Pages-Projekt und ersetze die vorhandenen gleichnamigen Dateien.
+Anschließend die Seite neu laden mit: https://stocking-station.github.io/Stocking-Station/?v=223
 
-Einbau:
-1. ZIP-Datei entpacken.
-2. index.html und stocking-station-logo.jpg in das GitHub-Projekt Stocking-Station hochladen und vorhandene Dateien ersetzen.
-3. Änderungen veröffentlichen.
-4. Seite mit https://stocking-station.github.io/Stocking-Station/?v=221 neu laden.
+Änderungen:
+- Manuelle Auswahl: Schaltfläche „Auswahl übernehmen“ steht oberhalb der Ergebnisliste.
+- Nach Auswahl von Artikeln erscheint eine Lagerort-Auswahl.
+- Lagerorte werden hierarchisch ausgewählt: Lager/Standort, Bereich, Schrank/Regal, Fach/Unterfach.
+- Einlagern ordnet die ausgewählten Artikel dem vollständigen Zielort zu.
+- Auslagern prüft, ob die ausgewählten Artikel am gewählten Lagerort liegen, bevor gebucht wird.
+- Freier Standort verwendet weiterhin das Freitextfeld.
 
-Manuelle Artikelauswahl 2.21:
-- Das Suchfeld akzeptiert Artikelnummern und Artikelbezeichnungen.
-- Ohne Suchbegriff wird keine lange Artikelliste angezeigt.
-- Über „Gesamtinventar öffnen“ lässt sich die alphabetisch sortierte Artikelliste bei Bedarf einblenden.
-- Artikel können über Kontrollkästchen einzeln oder mehrfach ausgewählt und in die Sammelliste übernommen werden.
-- Suchergebnisse und Gesamtinventar verwenden den lokal gespeicherten Artikelstamm.
-
-Hinweis:
-Die JavaScript-Syntax wurde geprüft. Die Suche funktioniert offline nur mit den Artikeldaten, die bereits lokal in diesem Browser gespeichert sind. Eine Synchronisierung zwischen Geräten oder Servern ist nicht enthalten. Die vollständige Einlagerungs- und Kamera-Funktion muss weiterhin auf dem Zielgerät getestet werden.
+Hinweis: Die Lagerort-Auswahl basiert auf den im Browser gespeicherten Lagerort-Codes und den bereits in Artikeldaten verwendeten Lagerortpfaden. Die App speichert weiterhin je Artikel nur einen aktuellen Lagerort. Eine echte Aufteilung von Mengen desselben Artikels auf mehrere Lagerorte ist noch nicht umgesetzt. JavaScript-Syntax wurde geprüft; bitte den manuellen Ablauf auf dem Gerät testen.
