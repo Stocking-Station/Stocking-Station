@@ -132,11 +132,12 @@ input[type=text],input[type=number],select{width:100%;padding:11px 12px;backgrou
 @media print{body{background:#fff!important;color:#111!important}body *{visibility:hidden!important}#qrLabels,#qrLabels *{visibility:visible!important}#qrLabels{display:block!important;position:absolute;left:0;top:0;width:100%;padding:8mm!important}#qrLabels .back,#qrLabels .top .muted,#qrLabels .actions,#qrLabels .notice{display:none!important}.qr-label-grid{grid-template-columns:repeat(3,1fr);gap:8mm}.qr-label{border:1px solid #333;border-radius:2mm;padding:4mm}}
 
 /* Gemeinsame, farblich umrissene Vorgangsauswahl */
-.pick-action-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}
+.pick-action-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
 .pick-action-choices button{min-height:48px;padding:9px 5px;background:transparent!important;border:1px solid var(--line);border-radius:11px;font-weight:750;text-align:center;white-space:normal}
 .pick-action-choices .action-in{border-color:#35a66a!important;color:#63cf91!important}
 .pick-action-choices .action-out{border-color:#d9534f!important;color:#f07872!important}
 .pick-action-choices .action-free{border-color:#d99a28!important;color:#efb94f!important}
+.pick-action-choices .action-move{border-color:#b18be8!important;color:#c5a5f4!important}
 .pick-action-choices button.active{background:#ffffff0b!important;box-shadow:inset 0 0 0 1px currentColor}
 .free-location-field{display:none;margin:10px 0}
  .free-location-field.visible{display:block}
@@ -149,6 +150,36 @@ input[type=text],input[type=number],select{width:100%;padding:11px 12px;backgrou
 @keyframes scanToastPulse{0%{transform:scale(.96);opacity:.35}100%{transform:scale(1);opacity:1}}
 #closeScannerButton{position:absolute;top:10px;right:10px;z-index:5;width:42px;height:42px;padding:0;border:2px solid #e45b55;border-radius:50%;background:#171d1e;color:#ff7770;font-size:26px;font-weight:800;line-height:1;display:none;align-items:center;justify-content:center;box-shadow:0 2px 12px #0009}
 #closeScannerButton.visible{display:flex}
+
+
+/* Stocking Station 2.25: hochwertiger, ruhiger Industrial-Hintergrund */
+:root{--bg:#0b0e10;--panel:#171d20;--panel2:#20282b;--line:#354044;--text:#f3f0e8;--muted:#a9aaa4;--orange:#d9b879}
+html{background:#0b0e10}
+body{
+ background:
+ radial-gradient(ellipse at 12% 4%,rgba(180,119,55,.16) 0,transparent 34%),
+ radial-gradient(ellipse at 94% 24%,rgba(116,45,38,.13) 0,transparent 32%),
+ radial-gradient(ellipse at 50% 100%,rgba(65,83,83,.12) 0,transparent 45%),
+ linear-gradient(145deg,#0b0e10 0%,#111719 48%,#0b0e10 100%);
+ background-attachment:fixed;position:relative
+}
+body:before{
+ content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+ background-image:linear-gradient(rgba(220,205,170,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(220,205,170,.018) 1px,transparent 1px);
+ background-size:44px 44px;mask-image:linear-gradient(to bottom,rgba(0,0,0,.7),transparent 82%)
+}
+header{background:rgba(13,18,20,.88);border-bottom:1px solid rgba(217,184,121,.22);box-shadow:0 8px 28px rgba(0,0,0,.24)}
+.wrap{position:relative}
+.hero{border-color:rgba(217,184,121,.34);background:radial-gradient(ellipse at 92% 10%,rgba(198,133,67,.19),transparent 40%),linear-gradient(135deg,rgba(39,43,40,.98),rgba(19,27,29,.98) 72%);box-shadow:0 22px 60px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.035)}
+.tile,.panel,.warehouse-card,.category-card{background:linear-gradient(145deg,rgba(30,39,41,.97),rgba(19,26,28,.98));border-color:rgba(151,157,146,.22);box-shadow:0 12px 30px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.025)}
+.warehouse-card:hover,.category-card:hover{border-color:rgba(217,184,121,.58);box-shadow:0 16px 38px rgba(0,0,0,.32),0 0 0 1px rgba(217,184,121,.08)}
+.item,.cons-row,.inventory-card,.inventory-row,.manual-card,.session-row,.manual-result{background:linear-gradient(135deg,rgba(35,45,47,.96),rgba(24,32,34,.98));border-color:rgba(151,157,146,.2)}
+input[type=text],input[type=number],select{background:rgba(10,15,17,.82);border-color:rgba(151,157,146,.28);box-shadow:inset 0 2px 6px rgba(0,0,0,.22)}
+button{box-shadow:0 3px 10px rgba(0,0,0,.12)}
+button.primary{box-shadow:0 7px 20px rgba(217,184,121,.15)}
+.notice{background:linear-gradient(110deg,rgba(53,43,31,.92),rgba(35,33,29,.92));border-left-color:var(--orange)}
+.selected-location,.stat{background:linear-gradient(140deg,rgba(39,49,49,.95),rgba(25,33,35,.98));border-color:rgba(151,157,146,.23)}
+@media(max-width:650px){body{background-attachment:scroll}body:before{background-size:36px 36px}}
 
 </style>
 <style>
@@ -188,7 +219,7 @@ input[type=text],input[type=number],select{width:100%;padding:11px 12px;backgrou
   </div>
   <div class="top"><div><div class="eyebrow">Schnellerfassung</div><h2 id="quickScanTitle">Artikel scannen</h2></div></div>
   <div class="pick-tabs"><button id="tabScan" class="primary" onclick="scanButtonAction()">Scannen</button><button id="tabManual" class="ghost" onclick="switchPickMode('manual')">Manuell eingeben</button></div>
-  <div class="pick-action-choices" role="group" aria-label="Vorgang auswählen"><button id="actionIn" class="action-in active" onclick="setPickAction('in')">Einlagern</button><button id="actionOut" class="action-out" onclick="setPickAction('out')">Auslagern</button><button id="actionFree" class="action-free" onclick="setPickAction('free')">Freier Standort</button></div>
+  <div class="pick-action-choices" role="group" aria-label="Vorgang auswählen"><button id="actionIn" class="action-in active" onclick="setPickAction('in')">Einlagern</button><button id="actionOut" class="action-out" onclick="setPickAction('out')">Auslagern</button><button id="actionFree" class="action-free" onclick="setPickAction('free')">Freier Standort</button><button id="actionMove" class="action-move" onclick="setPickAction('move')">Umlagern</button></div>
   <div id="freeLocationField" class="field free-location-field"><label for="freeLocationInput">Freien Standort eingeben</label><input id="freeLocationInput" type="text" placeholder="z. B. Garten, Boden, Decke"></div>
   <div id="scanMode"><input id="scanCode" type="hidden"><div id="scanWorkflowState" class="notice">Artikel scannen. Zum Abschluss den Lagerort-Code scannen.</div>
 <div id="locationBrowsePanel" class="panel" style="display:none;margin-top:12px">
@@ -220,7 +251,7 @@ input[type=text],input[type=number],select{width:100%;padding:11px 12px;backgrou
    <div id="manualLocationPanel" class="panel" style="display:none;margin-top:14px">
     <h3 id="manualLocationHeading">Lagerort auswählen</h3>
     <div id="locationLevels" class="location-levels"></div>
-    <div class="selected-location" id="selectedLocation">Bitte Lagerort, Regal und Fach auswählen.</div>
+    <div class="selected-location" id="selectedLocation">Bitte Ziel-Lagerort auswählen.</div>
     <button class="primary" id="manualLocationConfirm" type="button" onclick="confirmManualLocation()">Auswahl einlagern</button>
    </div>
   </div>
@@ -383,20 +414,33 @@ function renderLocationPicker(){
  const host=$('locationLevels');if(!host)return;host.innerHTML='';manualPath=[];selectedManualLocation='';
  const paths=getKnownLocationPaths();
  const heading=$('manualLocationHeading');
- if(heading)heading.textContent=pickAction==='out'?'Lagerort auswählen, aus dem entnommen wird':'Lagerort auswählen';
- const confirm=$('manualLocationConfirm');if(confirm)confirm.textContent=pickAction==='out'?'Auswahl auslagern':pickAction==='free'?'Freien Standort übernehmen':'Auswahl einlagern';
+ const confirm=$('manualLocationConfirm');
+ if(pickAction==='out'){
+  if(heading)heading.textContent='Artikel auslagern';
+  if(confirm)confirm.textContent='Auswahl auslagern';
+  const current=pickSession.filter(e=>e.status==='ok').map(e=>items.find(x=>String(x.id)===String(e.itemId))).filter(Boolean);
+  $('selectedLocation').textContent=current.map(item=>item.name+': '+(item.loc||'Standort unbekannt')).join(' · ')||'Kein gültiger Artikel ausgewählt.';
+  return;
+ }
+ if(heading)heading.textContent=pickAction==='move'?'Neuen Ziel-Lagerort auswählen':'Lagerort auswählen';
+ if(confirm)confirm.textContent=pickAction==='move'?'Auswahl umlagern':pickAction==='free'?'Freien Standort übernehmen':'Auswahl einlagern';
  if(!paths.length){host.innerHTML='<div class="empty">Es sind noch keine Lagerorte angelegt. Bitte zuerst einen Lagerort erstellen oder einen Lagerort-QR-Code scannen.</div>';return}
  appendNextLocationLevel(paths,0);updateSelectedLocation(paths);
 }
 function confirmManualLocation(){
  if(!pickSession.length){setScanFeedback('Bitte zuerst Artikel auswählen.','var(--yellow)');return}
+ if(pickAction==='out'){
+  finishPickSession();
+  const panel=$('manualLocationPanel');if(panel)panel.style.display='none';
+  return;
+ }
  if(pickAction==='free'){
   const free=($('freeLocationInput').value||'').trim();
   if(!free){setScanFeedback('Bitte zuerst den freien Standort eintragen.','var(--yellow)');$('freeLocationInput').focus();return}
   pickSession.forEach(e=>{if(e.status==='ok')e.override=free});
  }else{
   if(!selectedManualLocation){setScanFeedback('Bitte den vollständigen Lagerort bis zum Fach oder zur Kiste auswählen.','var(--yellow)');return}
-  if(pickAction==='in')pickSession.forEach(e=>{if(e.status==='ok')e.override=selectedManualLocation});
+  if(pickAction==='in'||pickAction==='move')pickSession.forEach(e=>{if(e.status==='ok')e.override=selectedManualLocation});
   if(pickAction==='out'){
    const wrong=pickSession.filter(e=>e.status==='ok').filter(e=>{const it=items.find(x=>String(x.id)===String(e.itemId));return !it||splitLocation(it.loc).join(' › ')!==selectedManualLocation});
    if(wrong.length){setScanFeedback(wrong.length+' Artikel liegen nicht genau an diesem Lagerort. Bitte Lagerort prüfen.','var(--red)');return}
@@ -612,13 +656,13 @@ function cancelLocationBrowse(){
 
 function nextScanItem(){scanPurpose='item';$('scanPrompt').textContent='Artikel-QR-Code scannen oder Artikelnummer eingeben';$('scanCode').value='';$('scanWorkflowState').textContent='Bereit für den nächsten Artikel oder den Lagerort.'}
 function updatePickActionUI(){
- ['in','out','free'].forEach(action=>{const el=$('action'+(action==='in'?'In':action==='out'?'Out':'Free'));if(el)el.classList.toggle('active',pickAction===action)});
+ ['in','out','free','move'].forEach(action=>{const ids={in:'In',out:'Out',free:'Free',move:'Move'};const el=$('action'+ids[action]);if(el)el.classList.toggle('active',pickAction===action)});
  const free=$('freeLocationField');if(free)free.classList.toggle('visible',pickAction==='free');
 }
 function setPickAction(action){
  pickAction=action;updatePickActionUI();
- const names={in:'Einlagern',out:'Auslagern',free:'Freier Standort'};
- $('scanWorkflowState').textContent=names[action]+': '+(action==='in'?'Artikel sammeln und danach Lagerort scannen.':action==='out'?'Artikel scannen und Entnahme erfassen.':'Artikel scannen und freien Standort eintragen.')+' '+pickSession.length+' Artikel.';
+ const names={in:'Einlagern',out:'Auslagern',free:'Freier Standort',move:'Umlagern'};
+ $('scanWorkflowState').textContent=names[action]+': '+(action==='in'?'Artikel sammeln und danach Lagerort scannen.':action==='out'?'Artikel auswählen und aus dem gespeicherten Lagerort entnehmen.':action==='move'?'Artikel auswählen und neuen Ziel-Lagerort festlegen.':'Artikel scannen und freien Standort eintragen.')+' '+pickSession.length+' Artikel.';
  setScanFeedback(names[action]+' ausgewählt.','var(--green)');
  const locationPanel=$('manualLocationPanel');if(locationPanel&&locationPanel.style.display!=='none'&&pickSession.length)renderLocationPicker();
 }
@@ -667,13 +711,14 @@ function finishPickSession(){
   const item=items.find(x=>String(x.id)===String(entry.itemId));if(!item)return;
   const from=item.loc||'Standort unbekannt';const destination=(entry.override||'').trim()||common;
   if(pickAction==='out'){item.loc='Entnommen · Standort offen';item.status='taken';item.movement='Entnommen'}
+  else if(pickAction==='move'&&destination){item.loc=destination;item.status='present';item.movement='Umgelagert'}
   else if(destination){item.loc=destination;item.status='present';item.movement=pickAction==='free'?'Freier Standort':'Eingelagert'}
   else{item.loc='Lagerort offen';item.status='present';item.movement='Lagerort offen'}
-  movementHistory.push({transaction,itemId:item.id,name:item.name,from,to:item.loc,action:pickAction==='out'?'Ausgelagert':pickAction==='free'?'Freier Standort':(destination?'Eingelagert':'Lagerort offen'),timestamp});booked++;
+  movementHistory.push({transaction,itemId:item.id,name:item.name,from,to:item.loc,action:pickAction==='out'?'Ausgelagert':pickAction==='move'?'Umgelagert':pickAction==='free'?'Freier Standort':(destination?'Eingelagert':'Lagerort offen'),timestamp});booked++;
  });
  localStorage.setItem('s57-movements-v10',JSON.stringify(movementHistory));
  pickSession=[];if($('freeLocationInput'))$('freeLocationInput').value='';renderPickSession();if($('manualLocationPanel'))$('manualLocationPanel').style.display='none';save();fillManualLocations();
- setScanFeedback('Vorgang abgeschlossen: '+booked+' Artikel wurden gebucht.','var(--green)');
+ setScanFeedback('Vorgang abgeschlossen: '+booked+' Artikel wurden '+(pickAction==='out'?'ausgelagert':pickAction==='move'?'umgelagert':pickAction==='free'?'dem freien Standort zugeordnet':'eingelagert')+'.','var(--green)');
 }
 function cancelPickSession(){
  if(!pickSession.length){setScanFeedback('Es gibt keinen offenen Vorgang.');return}
